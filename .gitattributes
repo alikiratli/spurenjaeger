@@ -1,0 +1,3 @@
+# The target platform is Linux; keep LF in the repository and in the working
+# tree even when developing on Windows, so shebangs and shell scripts stay valid.
+* text=auto eol=lf

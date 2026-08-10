@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "spurenjaeger"
+version = "0.1.0"
+description = "Linux authentication log monitor with network attribution"
+readme = "README.md"
+# 3.10 is the floor: dataclass slots= and PEP 604 unions are used throughout.
+# Kali rolling ships 3.11+, Debian 12 ships 3.11.
+requires-python = ">=3.10"
+license = { text = "GPL-3.0-or-later" }
+authors = [{ name = "Spurenjaeger contributors" }]
+keywords = ["security", "forensics", "linux", "auth.log", "ssh", "monitoring"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Environment :: Console",
+    "Intended Audience :: System Administrators",
+    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Security",
+    "Topic :: System :: Monitoring",
+]
+# The core has no third-party dependencies on purpose: it must run on a fresh
+# Kali install with nothing but the standard library. The GUI additionally
+# needs python3-gi (PyGObject), installed as a distro package, not from PyPI.
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=7.0"]
+
+[project.scripts]
+spurenjaeger = "spurenjaeger.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/spurenjaeger/spurenjaeger"
+
+[tool.setuptools.packages.find]
+include = ["spurenjaeger*"]
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
