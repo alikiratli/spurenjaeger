@@ -1,5 +1,9 @@
 # Spurenjäger
 
+[![PyPI](https://img.shields.io/pypi/v/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
+[![Python](https://img.shields.io/pypi/pyversions/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
+[![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/alikiratli/spurenjaeger/blob/main/LICENSE)
+
 Authentication log monitor for Linux. It watches `auth.log` / the systemd
 journal for login activity, extracts the source IP of every attempt, and — when
 the peer sits on the same layer-2 network — resolves its MAC address from the
@@ -7,6 +11,17 @@ kernel neighbour table.
 
 Built for Debian-family systems (Kali, Debian, Ubuntu); the core has **no
 third-party dependencies**, only the Python standard library.
+
+![The GTK interface showing live login events, with the detail pane open on a
+successful publickey login from a peer on the local subnet whose MAC has been
+resolved](https://raw.githubusercontent.com/alikiratli/spurenjaeger/main/docs/screenshot-gui.png)
+
+```
+TIME                 EVENT                  USER      ORIGIN          MAC                SCOPE
+2026-08-10 21:30:01  login_success          root      192.168.1.42    a4:83:e7:2b:19:c0  same subnet
+2026-08-10 21:30:02  login_failure          admin     203.0.113.19    -                  routed
+2026-08-10 21:30:03  privilege_escalation   kali      pts/0           -                  -
+```
 
 ## What it reports honestly
 
@@ -25,6 +40,16 @@ visible locally is the gateway's. Reporting that as "the attacker's MAC" would
 be false, so it is never done.
 
 ## Install
+
+From PyPI, on any distribution:
+
+```bash
+pipx install spurenjaeger      # or: pip install --user spurenjaeger
+```
+
+The graphical interface additionally needs PyGObject, which must come from the
+distribution rather than pip — `sudo apt install python3-gi gir1.2-gtk-3.0` on
+Debian-family systems.
 
 As a Debian package (what Kali, Debian and Ubuntu users want):
 

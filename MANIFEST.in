@@ -1,0 +1,11 @@
+# The sdist is meant to be a complete source release: the README tells people
+# to build the Debian package from it, so the packaging has to travel with it.
+include LICENSE
+include MANIFEST.in
+recursive-include debian *
+recursive-include data *
+recursive-include docs *
+recursive-include tools *.py
+recursive-include tests *.py
+global-exclude __pycache__
+global-exclude *.py[cod]

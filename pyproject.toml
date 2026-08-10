@@ -12,16 +12,30 @@ readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
 authors = [{ name = "Ali Kiratli", email = "alikiratlide@gmail.com" }]
-keywords = ["security", "forensics", "linux", "auth.log", "ssh", "monitoring"]
+keywords = [
+    "security", "forensics", "linux", "auth.log", "ssh", "monitoring",
+    "intrusion-detection", "arp", "mac-address", "blue-team", "sysadmin",
+]
 classifiers = [
     "Development Status :: 3 - Alpha",
     "Environment :: Console",
+    "Environment :: X11 Applications :: GTK",
     "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
     "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3 :: Only",
     "Topic :: Security",
+    "Topic :: System :: Logging",
     "Topic :: System :: Monitoring",
+    "Topic :: System :: Networking :: Monitoring",
+    "Topic :: System :: Systems Administration",
+    "Typing :: Typed",
 ]
 # The core has no third-party dependencies on purpose: it must run on a fresh
 # Kali install with nothing but the standard library. The GUI additionally
@@ -39,9 +53,15 @@ spurenjaeger-gui = "spurenjaeger.gui:main"
 
 [project.urls]
 Homepage = "https://github.com/alikiratli/spurenjaeger"
+Repository = "https://github.com/alikiratli/spurenjaeger"
+Issues = "https://github.com/alikiratli/spurenjaeger/issues"
+Changelog = "https://github.com/alikiratli/spurenjaeger/releases"
 
 [tool.setuptools.packages.find]
 include = ["spurenjaeger*"]
+
+[tool.setuptools.package-data]
+spurenjaeger = ["py.typed"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
