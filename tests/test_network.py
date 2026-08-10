@@ -53,7 +53,7 @@ def test_local_network_parsing():
 @pytest.mark.parametrize("ip,expected", [
     ("192.168.1.42", "eth0"),
     ("10.0.9.9", "wlan0"),
-    ("8.8.8.8", None),
+    ("192.0.2.1", None),
 ])
 def test_find_network(ip, expected):
     networks = interfaces.parse_ip_addr_output(IP_ADDR)

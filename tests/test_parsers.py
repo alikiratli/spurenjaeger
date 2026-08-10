@@ -114,9 +114,9 @@ def test_session_opened(parser):
 
 def test_max_auth_attempts(parser):
     event = parse(parser, "Aug 10 12:39:00 kali sshd[9]: error: maximum authentication "
-                          "attempts exceeded for root from 45.155.205.233 port 40 ssh2")
+                          "attempts exceeded for root from 192.0.2.77 port 40 ssh2")
     assert event.event_type is EventType.LOGIN_FAILURE
-    assert event.source_ip == "45.155.205.233"
+    assert event.source_ip == "192.0.2.77"
 
 
 # -- sudo / su / login -----------------------------------------------------

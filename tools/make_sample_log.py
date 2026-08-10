@@ -20,7 +20,9 @@ HOST = "kali"
 
 # A believable mix: one local admin, one LAN peer, two internet scanners.
 LOCAL_PEERS = ["192.168.1.42", "192.168.1.77"]
-REMOTE_PEERS = ["203.0.113.19", "198.51.100.204", "45.155.205.233"]
+# RFC 5737 documentation ranges only: sample data must never point a finger at
+# an address that belongs to someone.
+REMOTE_PEERS = ["203.0.113.19", "198.51.100.204", "192.0.2.77"]
 USERS = ["kali", "root", "admin", "ubuntu", "test", "oracle", "git"]
 
 TEMPLATES = [
