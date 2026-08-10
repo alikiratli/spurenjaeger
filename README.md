@@ -39,6 +39,33 @@ A routed connection's layer-2 header is rewritten at every hop, so the only MAC
 visible locally is the gateway's. Reporting that as "the attacker's MAC" would
 be false, so it is never done.
 
+## Brute force detection
+
+Events are correlated per source over a sliding window, and three things are
+worth telling you about:
+
+| Alert | Fires when |
+|---|---|
+| `brute_force` | enough failures from one source inside the window (default 5 in 60s) |
+| `user_enumeration` | one source tries many different accounts (default 4) |
+| `success_after_failures` | a login **succeeds** right after failures from the same source — what a successful brute force looks like from the log |
+
+```
+!! 2026-08-11 03:12:16  brute_force             203.0.113.19   5 failed attempts in 16s (root, admin, test, oracle) [routed, no MAC obtainable]
+!! 2026-08-11 03:12:16  user_enumeration        203.0.113.19   4 different accounts tried in 16s (root, admin, test, oracle)
+!! 2026-08-11 03:12:56  success_after_failures  192.168.1.42   kali logged in after 4 failed attempt(s) from this source within 9s [00:15:5d:ef:af:93]
+```
+
+Windows are measured against each event's own timestamp, never the wall clock,
+so scanning last month's log produces exactly the alerts it would have produced
+live. Repeat alerts for the same source and kind are suppressed for five
+minutes, so one attack is one alert rather than one per packet. Detection runs
+over every event even when the display is filtered — narrowing the view must
+not change what counts as an attack.
+
+Tune with `--threshold N` and `--window SECONDS`, or switch it off with
+`--no-alerts`.
+
 ## Install
 
 From PyPI, on any distribution:

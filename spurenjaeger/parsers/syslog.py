@@ -59,11 +59,18 @@ def _parse_traditional_timestamp(value: str, reference: datetime) -> datetime:
     return stamp
 
 
-def _parse_iso_timestamp(value: str) -> datetime:
+def _parse_iso_timestamp(value: str, reference: datetime) -> datetime:
     value = value.replace(",", ".")
     if value.endswith("Z"):
         value = value[:-1] + "+00:00"
-    return datetime.fromisoformat(value)
+    stamp = datetime.fromisoformat(value)
+    if stamp.tzinfo is None:
+        # rsyslog can be configured to emit ISO stamps without an offset. Every
+        # timestamp this module returns must be aware, or a file mixing the two
+        # formats would make the two uncomparable the moment anything tries to
+        # subtract them.
+        stamp = stamp.replace(tzinfo=reference.tzinfo)
+    return stamp
 
 
 def parse_syslog_line(line: str, reference: datetime | None = None) -> SyslogLine | None:
@@ -76,7 +83,7 @@ def parse_syslog_line(line: str, reference: datetime | None = None) -> SyslogLin
 
     match = _ISO_RE.match(raw)
     if match:
-        timestamp = _parse_iso_timestamp(match.group("ts"))
+        timestamp = _parse_iso_timestamp(match.group("ts"), reference)
     else:
         match = _TRADITIONAL_RE.match(raw)
         if not match:

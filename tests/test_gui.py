@@ -183,3 +183,51 @@ def test_status_line_counts_events(window, events):
     assert "1 successful" in text
     assert "2 failed" in text
     assert "1 with a resolved MAC" in text
+
+
+def burst(count: int) -> list[AuthEvent]:
+    """Failures seconds apart, so they land inside the correlation window."""
+    return [
+        event(0, timestamp=BASE + timedelta(seconds=i), username=f"user{i}")
+        for i in range(count)
+    ]
+
+
+def test_alerts_are_raised_and_surfaced(window):
+    window.table.append_many(burst(6))
+    window._recompute_alerts()
+    assert window.alerts, "a burst of six failures should alert"
+    assert window.alert_bar.get_visible()
+    assert window._alert_label.get_text()
+
+
+def test_status_line_mentions_alerts(window):
+    window.table.append_many(burst(6))
+    window._recompute_alerts()
+    window._update_status()
+    assert "alert(s)" in window.status_label.get_text()
+
+
+def test_quiet_log_raises_nothing(window, events):
+    window.table.append_many(events)
+    window._recompute_alerts()
+    assert window.alerts == []
+    assert not window.alert_bar.get_visible()
+
+
+def test_clear_forgets_alerts(window):
+    window.table.append_many(burst(6))
+    window._recompute_alerts()
+    assert window.alerts
+    window._on_clear(None)
+    assert window.alerts == []
+    assert window.detector.tracked_sources == 0
+    assert not window.alert_bar.get_visible()
+
+
+def test_recompute_is_idempotent(window):
+    window.table.append_many(burst(6))
+    window._recompute_alerts()
+    first = len(window.alerts)
+    window._recompute_alerts()
+    assert len(window.alerts) == first, "re-running must not duplicate alerts"

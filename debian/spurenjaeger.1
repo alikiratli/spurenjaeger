@@ -51,6 +51,25 @@ The connection originated on this machine.
 Local subnets could not be enumerated; install
 .B iproute2
 if this persists.
+.SS Brute force detection
+Events are correlated per source over a sliding window. Three alerts can be
+raised:
+.TP
+.B brute_force
+Enough failures from one source inside the window.
+.TP
+.B user_enumeration
+One source trying many different accounts.
+.TP
+.B success_after_failures
+A login succeeded immediately after failures from the same source, which is
+what a successful brute force looks like from the log side.
+.PP
+Windows are measured against each event's own timestamp rather than the wall
+clock, so scanning an old log produces exactly the alerts it would have
+produced live. A repeat of the same alert for the same source is suppressed
+for five minutes. Detection always runs over every event, even when the
+display is filtered.
 .SH COMMANDS
 .TP
 .B scan
@@ -99,8 +118,25 @@ With
 .BR watch ,
 also emit the events already in the file before following it.
 .TP
+.BI \-\-threshold " N"
+Failures from one source inside the window before a
+.B brute_force
+alert is raised. Default 5.
+.TP
+.BI \-\-window " SECONDS"
+Length of the correlation window. Default 60.
+.TP
+.B \-\-no\-alerts
+Do not correlate events at all; report them without raising alerts.
+.TP
 .B \-\-json
-Print one JSON object per event instead of a table.
+Print one JSON object per line instead of a table. Each object carries a
+.B record
+field of either
+.B event
+or
+.BR alert ,
+so the two can be told apart on a single stream.
 .TP
 .BR \-v ", " \-\-verbose
 Show per-event details: method, target account, command, attribution note.

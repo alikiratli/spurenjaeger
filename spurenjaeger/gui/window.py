@@ -19,6 +19,7 @@ gi.require_version("Gtk", "3.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 
 from .. import __version__  # noqa: E402
+from ..detect import Alert, BruteForceDetector  # noqa: E402
 from ..models import AuthEvent, EventType  # noqa: E402
 from ..monitor import Monitor, MonitorError  # noqa: E402
 from .details import DetailPane  # noqa: E402
@@ -51,6 +52,10 @@ class MainWindow(Gtk.ApplicationWindow):
 
         self.monitor = Monitor(log_path=log_path, use_journal=use_journal)
         self.monitor.subscribe_error(self._on_monitor_error)
+        # Fed only from the main loop — by the queue drain and by the history
+        # handler — so the two can never interleave into it.
+        self.detector = BruteForceDetector()
+        self.alerts: list[Alert] = []
         self._drain_source: int | None = None
         self._loading_history = False
 
@@ -128,6 +133,16 @@ class MainWindow(Gtk.ApplicationWindow):
         self.info_bar.get_content_area().add(self._info_label)
         self.info_bar.set_no_show_all(True)
         root.pack_start(self.info_bar, False, False, 0)
+
+        self.alert_bar = Gtk.InfoBar()
+        self.alert_bar.set_message_type(Gtk.MessageType.WARNING)
+        self.alert_bar.set_show_close_button(True)
+        self.alert_bar.connect("response", lambda bar, _r: bar.hide())
+        self._alert_label = Gtk.Label(xalign=0.0)
+        self._alert_label.set_line_wrap(True)
+        self.alert_bar.get_content_area().add(self._alert_label)
+        self.alert_bar.set_no_show_all(True)
+        root.pack_start(self.alert_bar, False, False, 0)
 
         root.pack_start(self._build_filter_bar(), False, False, 0)
 
@@ -245,6 +260,12 @@ class MainWindow(Gtk.ApplicationWindow):
                 break
         if batch:
             self.table.append_many(batch)
+            new_alerts = []
+            for event in batch:
+                new_alerts.extend(self.detector.feed(event))
+            if new_alerts:
+                self.alerts.extend(new_alerts)
+                self._show_alert(new_alerts[-1])
             self._update_status()
         return self._drain_source is not None
 
@@ -284,8 +305,21 @@ class MainWindow(Gtk.ApplicationWindow):
     def _history_loaded(self, events: list[AuthEvent]) -> bool:
         self._loading_history = False
         self.table.append_many(events)
+        # History is older than anything already streamed in, and the sliding
+        # window assumes events arrive in time order. Rebuilding from the whole
+        # table in timestamp order is cheap and always correct.
+        self._recompute_alerts()
         self._update_status()
         return False
+
+    def _recompute_alerts(self) -> None:
+        self.detector.reset()
+        ordered = sorted(self.table.events, key=lambda event: event.timestamp)
+        self.alerts = self.detector.feed_all(ordered)
+        if self.alerts:
+            self._show_alert(self.alerts[-1])
+        else:
+            self.alert_bar.hide()
 
     def _history_failed(self, error: Exception) -> bool:
         self._loading_history = False
@@ -323,6 +357,9 @@ class MainWindow(Gtk.ApplicationWindow):
 
     def _on_clear(self, _button) -> None:
         self.table.clear()
+        self.detector.reset()
+        self.alerts.clear()
+        self.alert_bar.hide()
         self._update_status()
 
     def _on_export(self, _button) -> None:
@@ -387,11 +424,17 @@ class MainWindow(Gtk.ApplicationWindow):
         )
         identified = sum(1 for event in events if event.mac)
         state = "monitoring" if self.monitor.running else "stopped"
-        self._set_status(
+        status = (
             f"{state} · {len(events)} event(s), {self.table.visible_count} shown "
             f"· {successes} successful, {failures} failed "
             f"· {identified} with a resolved MAC"
         )
+        if self.alerts:
+            breaches = sum(1 for alert in self.alerts if alert.severity >= 3)
+            status += f" · {len(self.alerts)} alert(s)"
+            if breaches:
+                status += f", {breaches} after a successful login"
+        self._set_status(status)
 
     def _set_status(self, text: str) -> None:
         self.status_label.set_markup(f"<small>{GLib.markup_escape_text(text)}</small>")
@@ -400,6 +443,19 @@ class MainWindow(Gtk.ApplicationWindow):
         self._info_label.set_text(message)
         self.info_bar.show()
         self.info_bar.get_content_area().show_all()
+
+    def _show_alert(self, alert: Alert) -> None:
+        stamp = alert.timestamp.strftime("%H:%M:%S")
+        label = alert.kind.value.replace("_", " ")
+        text = f"{stamp}  {label} — {alert.source}: {alert.summary()}"
+        if len(self.alerts) > 1:
+            text += f"   ({len(self.alerts)} alerts so far)"
+        self._alert_label.set_text(text)
+        self.alert_bar.set_message_type(
+            Gtk.MessageType.ERROR if alert.severity >= 3 else Gtk.MessageType.WARNING
+        )
+        self.alert_bar.show()
+        self.alert_bar.get_content_area().show_all()
 
     def _on_destroy(self, _widget) -> None:
         if self._drain_source is not None:

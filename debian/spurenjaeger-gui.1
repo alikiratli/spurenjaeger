@@ -18,6 +18,13 @@ Selecting an event opens a detail pane with the parsed fields, the reasoning
 behind the network attribution, and the raw log line the event came from. The
 events currently displayed can be exported as JSON.
 .PP
+Events are correlated into brute force alerts as they arrive. The newest alert
+appears in a bar above the table — coloured as an error rather than a warning
+when a login succeeded after failures from the same source — and the running
+counts are shown in the status line. See
+.BR spurenjaeger (1)
+for what the alerts mean.
+.PP
 The log is followed on a background thread, so a burst of traffic does not
 block the interface, and automatic scrolling pauses while the list is scrolled
 up.

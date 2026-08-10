@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .detect import Alert, BruteForceDetector, DetectorConfig
 from .filters import EventFilter
 from .models import AuthEvent, EventType, NetworkScope
 from .monitor import Monitor, MonitorError
@@ -24,6 +25,8 @@ from .network import local_networks, neighbour_table
 
 _RESET = "\033[0m"
 _COLOURS = {0: "\033[90m", 1: "\033[36m", 2: "\033[31m"}
+#: alerts are louder than the events they summarise
+_ALERT_COLOURS = {2: "\033[1;33m", 3: "\033[1;31m"}
 _SCOPE_LABEL = {
     NetworkScope.LOCAL: "same subnet",
     NetworkScope.REMOTE: "routed",
@@ -87,6 +90,28 @@ def _filter(events, args):
     ).apply(events)
 
 
+def format_alert(alert: Alert, colour: bool = False) -> str:
+    stamp = alert.timestamp.strftime("%Y-%m-%d %H:%M:%S")
+    line = f"!! {stamp}  {alert.kind.value:<22} {alert.source:<24} {alert.summary()}"
+    if colour:
+        line = f"{_ALERT_COLOURS[alert.severity]}{line}{_RESET}"
+    return line
+
+
+def _build_detector(args) -> BruteForceDetector | None:
+    if args.no_alerts:
+        return None
+    config = DetectorConfig()
+    if args.threshold is not None:
+        config.failure_threshold = args.threshold
+    if args.window is not None:
+        config.window_seconds = args.window
+    try:
+        return BruteForceDetector(config)
+    except ValueError as error:
+        raise SystemExit(f"spurenjaeger: {error}")
+
+
 def _emit(events, args, stream=sys.stdout) -> int:
     colour = not args.no_colour and _use_colour(stream)
     count = 0
@@ -95,35 +120,87 @@ def _emit(events, args, stream=sys.stdout) -> int:
     for event in events:
         count += 1
         if args.json:
-            print(json.dumps(event.to_dict(), default=str), file=stream, flush=True)
+            record = {"record": "event", **event.to_dict()}
+            print(json.dumps(record, default=str), file=stream, flush=True)
         else:
             print(format_event(event, colour=colour, verbose=args.verbose),
                   file=stream, flush=True)
     return count
 
 
+def _emit_alert(alert: Alert, args, stream=sys.stdout) -> None:
+    if args.json:
+        record = {"record": "alert", **alert.to_dict()}
+        print(json.dumps(record, default=str), file=stream, flush=True)
+    else:
+        colour = not args.no_colour and _use_colour(stream)
+        print(format_alert(alert, colour=colour), file=stream, flush=True)
+
+
 def cmd_scan(args) -> int:
     monitor = _build_monitor(args)
-    events = _filter(monitor.scan(include_rotated=not args.no_rotated), args)
-    events = list(events)
+    detector = _build_detector(args)
+
+    # Detection runs over everything, not over what the display filters keep:
+    # narrowing the view must not change what counts as an attack.
+    all_events = monitor.scan(include_rotated=not args.no_rotated)
+    alerts = detector.feed_all(all_events) if detector else []
+
+    events = list(_filter(all_events, args))
     if args.limit:
         events = events[-args.limit:]
+
     count = _emit(events, args)
+    for alert in alerts:
+        if args.json:
+            _emit_alert(alert, args)
+
     if not args.json:
         print(f"\n{count} event(s) from {monitor.describe_source()}")
         _print_summary(events)
+        _print_alerts(alerts, args)
     return 0
 
 
 def cmd_watch(args) -> int:
     monitor = _build_monitor(args)
+    detector = _build_detector(args)
+    event_filter = EventFilter(
+        failures_only=args.failures_only,
+        local_only=args.local_only,
+        username=args.user,
+        source_ip=args.ip,
+    )
+    colour = not args.no_colour and _use_colour(sys.stdout)
+
     if not args.json:
         print(f"# watching {monitor.describe_source()} - Ctrl+C to stop\n")
+        print(_header())
     try:
-        _emit(_filter(monitor.stream(from_start=args.from_start), args), args)
+        for event in monitor.stream(from_start=args.from_start):
+            # Feed before filtering, for the same reason as in scan.
+            for alert in (detector.feed(event) if detector else []):
+                _emit_alert(alert, args)
+            if not event_filter.matches(event):
+                continue
+            if args.json:
+                record = {"record": "event", **event.to_dict()}
+                print(json.dumps(record, default=str), flush=True)
+            else:
+                print(format_event(event, colour=colour, verbose=args.verbose),
+                      flush=True)
     except KeyboardInterrupt:
         print("\n# stopped", file=sys.stderr)
     return 0
+
+
+def _print_alerts(alerts: list[Alert], args) -> None:
+    if not alerts:
+        return
+    colour = not args.no_colour and _use_colour(sys.stdout)
+    print(f"\n{len(alerts)} alert(s):")
+    for alert in alerts:
+        print("  " + format_alert(alert, colour=colour))
 
 
 def cmd_arp(args) -> int:
@@ -197,6 +274,17 @@ def build_parser() -> argparse.ArgumentParser:
     common.add_argument("--ip", help="filter by source IP")
     common.add_argument("--local-only", action="store_true",
                         help="only peers on an attached subnet (MAC obtainable)")
+    common.add_argument("--no-alerts", action="store_true",
+                        help="do not correlate events into brute force alerts")
+    # DetectorConfig uses slots, so the defaults have to be read off an
+    # instance; the class attribute is the slot descriptor, not the value.
+    defaults = DetectorConfig()
+    common.add_argument("--threshold", type=int, metavar="N",
+                        help="failures from one source before it is an alert "
+                             f"(default {defaults.failure_threshold})")
+    common.add_argument("--window", type=float, metavar="SECONDS",
+                        help="length of the correlation window "
+                             f"(default {defaults.window_seconds:.0f}s)")
 
     subparsers = parser.add_subparsers(dest="command", required=True)
 
