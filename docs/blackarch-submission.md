@@ -6,7 +6,7 @@ request adding `packages/spurenjaeger/PKGBUILD`. The PKGBUILD is ready in
 `packaging/blackarch/PKGBUILD`.
 
 **Prerequisite:** the PKGBUILD sources the release from PyPI, so
-`spurenjaeger 0.1.0` must be uploaded there first — the `sha512sum` in the
+`spurenjaeger 0.2.0` must be uploaded there first — the `sha512sum` in the
 PKGBUILD is the checksum of the exact sdist in `dist/`. See "If you would
 rather not depend on PyPI" below for the alternative.
 
@@ -23,7 +23,7 @@ spurenjaeger: authentication log monitor with layer-2 attribution of login attem
 Body:
 
 > **Tool:** spurenjaeger
-> **Version:** 0.1.0
+> **Version:** 0.2.0
 > **Homepage:** https://github.com/alikiratli/spurenjaeger
 > **Source:** https://pypi.org/project/spurenjaeger/
 > **Licence:** GPL-3.0-or-later
@@ -52,6 +52,12 @@ Body:
 > the attacker's MAC would be false, so the tool reports the limitation
 > instead. Events are classified as `same subnet`, `routed`, `localhost` or
 > `no network peer`, and the reasoning is shown rather than left implicit.
+>
+> Events are also correlated per source over a sliding window into three
+> alerts: a burst of failures, one source trying many accounts, and a login
+> succeeding right after failures from the same source — what a successful
+> brute force looks like from the log. Windows run on each event's own
+> timestamp, so an old log yields the alerts it would have yielded live.
 >
 > Ships a CLI and a GTK 3 interface. Core has no third-party Python
 > dependencies; `python-gobject` and `gtk3` are optdepends for the GUI, which
@@ -97,20 +103,23 @@ unlikely but unproven.
 Built and installed with real `makepkg` in an Arch chroot (Arch bootstrap
 rootfs, `base-devel`, Python 3.14.6, namcap 3.6.0):
 
+- The `sha512sums` line validates against the sdist.
 - `makepkg -f` completes: `build()`, `check()` and `package()` all succeed,
-  producing `spurenjaeger-0.1.0-1-any.pkg.tar.zst`.
-- `check()` runs the suite in the build environment — 54 passed, 17 skipped.
+  producing `spurenjaeger-0.2.0-1-any.pkg.tar.zst`.
+- `check()` runs the suite in the build environment — 78 passed, 22 skipped.
   The GTK tests skip themselves because the chroot has no display, which is
   the behaviour they are designed for.
-- `namcap` on the built package reports **no errors**. The four remaining
-  warnings all read "Dependency X detected but optional" for `python-gobject`,
-  `gtk3`, `glib2` and `pango` — correct, since the GUI genuinely is optional.
-  `namcap` on the PKGBUILD reports only "Missing Maintainer tag", which
-  BlackArch's own template and packages also omit.
+- `namcap` on the built package reports **no errors**. The warnings read
+  "Dependency X detected but optional" for `python-gobject`, `gtk3`, `glib2`
+  and `pango` — correct, since the GUI genuinely is optional — plus two about
+  the console entry points referencing their own modules. `namcap` on the
+  PKGBUILD reports only "Missing Maintainer tag", which BlackArch's own
+  template and packages also omit.
 - `pacman -U` installs it, and the installed copy runs from `/`: `--version`,
-  `scan` against a log file with correct scope classification, both man pages
-  in place, and `spurenjaeger-gui` exiting with status 3 and naming the
-  missing packages when PyGObject is absent.
+  `scan` against a log file with correct scope classification and brute force
+  alerts actually firing, both man pages in place, and `spurenjaeger-gui`
+  exiting with status 3 and naming the missing packages when PyGObject is
+  absent.
 
 Two defects were found and fixed this way:
 

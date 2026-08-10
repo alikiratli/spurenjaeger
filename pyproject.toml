@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spurenjaeger"
-version = "0.1.0"
+version = "0.2.0"
 description = "Linux authentication log monitor with network attribution"
 readme = "README.md"
 # 3.10 is the floor: dataclass slots= and PEP 604 unions are used throughout.

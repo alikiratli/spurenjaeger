@@ -27,7 +27,7 @@ Spurenjäger (package name: `spurenjaeger`)
 
 **[Version]**
 
-0.1.0 — release tag `v0.1.0`
+0.2.0 — release tag `v0.2.0`
 
 **[Homepage]**
 
@@ -35,7 +35,7 @@ https://github.com/alikiratli/spurenjaeger
 
 **[Download]**
 
-https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v0.1.0.tar.gz
+https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v0.2.0.tar.gz
 
 **[Author]**
 
@@ -74,10 +74,19 @@ reports the limitation instead. Each event is classified as `same subnet`,
 `routed`, `localhost`, or `no network peer`, and the interface states the
 reasoning rather than leaving the analyst to guess.
 
+Events are correlated per source over a sliding window into three alerts: a
+burst of failures from one source, one source trying many different accounts,
+and — the one that matters — a login succeeding immediately after failures
+from the same source, which is what a successful brute force looks like from
+the log side. Windows are measured against each event's own timestamp rather
+than the wall clock, so scanning an old log produces exactly the alerts it
+would have produced live.
+
 Both a command line interface and a GTK 3 window are provided. The GUI shows
 events live, coloured by severity, with filters for failed attempts and for
 peers whose MAC is actually resolvable, a detail pane carrying the parsed
-fields and the raw log line, and JSON export.
+fields and the raw log line, the newest alert above the table, and JSON
+export.
 
 **[Dependencies]**
 
@@ -114,10 +123,11 @@ correlation is impossible. The nearest thing today is running `lnav` and
 
 **[Activity]**
 
-First public release, tagged `v0.1.0` on 2026-08-10. Actively developed; the
-repository is the sole upstream. 71 automated tests cover log parsing across
-both syslog timestamp formats, scope classification, source selection, the
-filter predicate, and the GTK widgets (the GUI tests skip themselves without a
+First release `v0.1.0` on 2026-08-10, `v0.2.0` on 2026-08-11 adding brute
+force correlation. Actively developed; the repository is the sole upstream.
+100 automated tests cover log parsing across both syslog timestamp formats,
+scope classification, source selection, the filter predicate, the alert
+correlation, and the GTK widgets (the GUI tests skip themselves without a
 display, so the suite runs headless).
 
 **[How to install]**
@@ -126,12 +136,12 @@ Already packaged for Debian in-tree; the `debian/` directory is part of the
 release and builds a lintian-clean package:
 
 ```
-tar xf spurenjaeger-0.1.0.tar.gz
-cd spurenjaeger-0.1.0
+tar xf spurenjaeger-0.2.0.tar.gz
+cd spurenjaeger-0.2.0
 sudo apt install debhelper dh-python pybuild-plugin-pyproject \
                  python3-all python3-setuptools python3-pytest
 dpkg-buildpackage -us -uc -b
-sudo dpkg -i ../spurenjaeger_0.1.0_all.deb
+sudo dpkg -i ../spurenjaeger_0.2.0_all.deb
 sudo apt install -f
 ```
 
@@ -180,20 +190,20 @@ default for the desktop user on Kali, or `sudo`.
 
 Not currently in Debian. Packaging is maintained upstream in the `debian/`
 directory of the release, using `dh` with `pybuild`; `dpkg-buildpackage`
-produces `spurenjaeger_0.1.0_all.deb`, and `lintian` reports no tags against
+produces `spurenjaeger_0.2.0_all.deb`, and `lintian` reports no tags against
 the binary package.
 
 ---
 
-## Prerequisites before submitting
+## Prerequisites
 
-These must be done first — the submission is not valid without them:
+Both are done:
 
-1. **Make the repository public.** Kali needs a reachable `[Homepage]` and
-   `[Download]`, and the licence must be verifiable.
-2. **Create the `v0.1.0` tag and a GitHub release.** Kali explicitly refuses
-   `git clone` of a development branch; the request must point at a tag or
-   release tarball.
+1. The repository is public, so `[Homepage]`, `[Download]` and the licence are
+   all reachable.
+2. `v0.2.0` is tagged with a GitHub release carrying a prebuilt `.deb`. Kali
+   refuses `git clone` of a development branch, and the request points at the
+   tag.
 
 ## Honest assessment of the odds
 

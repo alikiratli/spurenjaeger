@@ -1,3 +1,20 @@
+spurenjaeger (0.2.0) unstable; urgency=medium
+
+  * Correlate events into brute force alerts, per source over a sliding
+    window: a burst of failures, one source trying many accounts, and a login
+    succeeding right after failures from the same source.
+  * Windows are measured against each event's own timestamp, so scanning an
+    old log produces the alerts it would have produced live.
+  * New options: --threshold, --window and --no-alerts. JSON output now
+    carries a "record" field of "event" or "alert".
+  * The graphical interface shows the newest alert above the event table and
+    the running counts in the status line.
+  * Fix: ISO timestamps without a UTC offset were returned naive while
+    traditional ones were aware, so a log mixing both formats produced
+    timestamps that could not be compared.
+
+ -- Ali Kiratli <alikiratlide@gmail.com>  Tue, 11 Aug 2026 01:19:07 +0200
+
 spurenjaeger (0.1.0) unstable; urgency=medium
 
   * Initial release.

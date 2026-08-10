@@ -84,7 +84,7 @@ As a Debian package (what Kali, Debian and Ubuntu users want):
 sudo apt install devscripts debhelper dh-python pybuild-plugin-pyproject \
                  python3-all python3-setuptools python3-pytest
 dpkg-buildpackage -us -uc -b
-sudo dpkg -i ../spurenjaeger_0.1.0_all.deb
+sudo dpkg -i ../spurenjaeger_0.2.0_all.deb
 sudo apt install -f          # pulls the recommended GTK packages
 ```
 
@@ -172,6 +172,7 @@ spurenjaeger/
     interfaces.py    attached subnets — decides whether a MAC exists at all
     resolver.py      scope classification, caching, ARP probing
   monitor.py         source → parser → enrichment pipeline
+  detect.py          sliding-window correlation into brute force alerts
   filters.py         the filter predicate, shared by both front ends
   cli.py             command line front end
   gui/
@@ -189,8 +190,9 @@ Adding support for another daemon means appending one `Rule` in
 
 ## Status
 
-Core, CLI, GTK3 interface and Debian packaging are working, covered by 71
-tests. The built package is lintian-clean.
+Core, CLI, GTK3 interface, brute force detection and packaging for both Debian
+and Arch are working, covered by 100 tests. The Debian package is
+lintian-clean; the Arch package builds under `makepkg` with no namcap errors.
 
 The changelog targets `unstable`, which is what Debian and Kali expect. Running
 lintian on an *Ubuntu* host reports `bad-distribution-in-changes-file` for it;

@@ -2,7 +2,7 @@
 # See COPYING for license details.
 
 pkgname=spurenjaeger
-pkgver=0.1.0
+pkgver=0.2.0
 pkgrel=1
 pkgdesc='Monitors Linux authentication logs and resolves the MAC address of login attempts originating on an attached subnet.'
 groups=('blackarch' 'blackarch-defensive' 'blackarch-forensic'
@@ -20,7 +20,7 @@ makedepends=('python-build' 'python-installer' 'python-setuptools'
              'python-wheel')
 checkdepends=('python-pytest')
 source=("https://files.pythonhosted.org/packages/source/${pkgname::1}/$pkgname/$pkgname-$pkgver.tar.gz")
-sha512sums=('26dfe7d159421bcba7e2899b95e42422c4681e287e3b4a159e6d9ce1fd20fc3dd4bfd44e12f5f1a53f639ff2d4308b25b837b690b7ee224cc8ce230f08e81fe4')
+sha512sums=('112d4f3fc0f74456e25ba6da9d3e3fdbbdf21d6d8e885c291d9a87eeb7748cefa48cec248e60d474addc3de0c025666956a082c1a1cc26390170db108f45ec9c')
 
 build() {
   cd "$pkgname-$pkgver"

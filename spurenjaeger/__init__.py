@@ -5,5 +5,5 @@ attempt and - when the peer sits on the same layer-2 network - resolves its
 MAC address.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 __all__ = ["__version__"]
