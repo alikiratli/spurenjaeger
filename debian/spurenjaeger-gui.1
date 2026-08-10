@@ -1,0 +1,45 @@
+.TH SPURENJAEGER-GUI 1 "August 2026" "spurenjaeger 0.1.0" "User Commands"
+.SH NAME
+spurenjaeger-gui \- graphical authentication log monitor
+.SH SYNOPSIS
+.B spurenjaeger-gui
+.RB [ \-l
+.IR PATH ]
+.RB [ \-j ]
+.RB [ \-s ]
+.SH DESCRIPTION
+Graphical front end to
+.BR spurenjaeger (1).
+It shows authentication events as they occur in a table coloured by severity,
+with filters for failed attempts and for peers whose MAC address can actually
+be resolved.
+.PP
+Selecting an event opens a detail pane with the parsed fields, the reasoning
+behind the network attribution, and the raw log line the event came from. The
+events currently displayed can be exported as JSON.
+.PP
+The log is followed on a background thread, so a burst of traffic does not
+block the interface, and automatic scrolling pauses while the list is scrolled
+up.
+.SH OPTIONS
+.TP
+.BI \-l " PATH" "\fR, \fP" \-\-log " PATH"
+Authentication log file to read.
+.TP
+.BR \-j ", " \-\-journal
+Read from the systemd journal instead of a file.
+.TP
+.BR \-s ", " \-\-start
+Begin monitoring immediately on launch instead of waiting for the start
+button.
+.SH REQUIREMENTS
+Needs PyGObject with GTK 3 bindings, from the
+.B python3-gi
+and
+.B gir1.2-gtk-3.0
+packages. Without them the command prints the packages to install and exits
+with status 3; the command line interface remains usable.
+.SH SEE ALSO
+.BR spurenjaeger (1)
+.SH AUTHOR
+Ali Kiratli <alikiratlide@gmail.com>

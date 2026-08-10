@@ -1,0 +1,141 @@
+.TH SPURENJAEGER 1 "August 2026" "spurenjaeger 0.1.0" "User Commands"
+.SH NAME
+spurenjaeger \- authentication log monitor with network attribution
+.SH SYNOPSIS
+.B spurenjaeger
+.I scan
+.RI [ options ]
+.br
+.B spurenjaeger
+.I watch
+.RI [ options ]
+.br
+.B spurenjaeger
+.I arp
+.RI [ --json ]
+.SH DESCRIPTION
+.B spurenjaeger
+watches Linux authentication logs for login activity, extracts the source
+address of every attempt, and resolves the peer's MAC address where that is
+physically possible.
+.PP
+It reads
+.I /var/log/auth.log
+(or
+.IR /var/log/secure ,
+or the systemd journal) and recognises events from
+.BR sshd ,
+.BR sudo ,
+.B su
+and
+.BR login .
+.SS MAC attribution
+A MAC address is reported only for peers on an attached subnet, where the
+kernel neighbour table holds the answer. For routed connections the layer\-2
+header is rewritten at every hop, so the peer's MAC never reaches this host;
+the only MAC observable locally is the gateway's, which is not the peer's.
+Rather than report that, the tool states the limitation.
+.PP
+Each event is classified into one of the following scopes:
+.TP
+.B same subnet
+The peer is on an attached network; its MAC is resolvable.
+.TP
+.B routed
+The connection was routed; no peer MAC is obtainable.
+.TP
+.B localhost
+The connection originated on this machine.
+.TP
+.B unknown
+Local subnets could not be enumerated; install
+.B iproute2
+if this persists.
+.SH COMMANDS
+.TP
+.B scan
+Parse the log content already present, including rotated and gzipped
+archives, and print a summary.
+.TP
+.B watch
+Follow the log and print events as they occur. Survives logrotate.
+.TP
+.B arp
+Show the attached subnets and the current kernel neighbour table.
+.SH OPTIONS
+.TP
+.BI \-l " PATH" "\fR, \fP" \-\-log " PATH"
+Read the given log file instead of auto-detecting one. A path that does not
+exist is an error; the journal is never silently substituted.
+.TP
+.BR \-j ", " \-\-journal
+Read from the systemd journal instead of a file.
+.TP
+.BR \-f ", " \-\-failures\-only
+Show only failed logins and attempts against non-existent accounts.
+.TP
+.BI \-u " USER" "\fR, \fP" \-\-user " USER"
+Show only events for the given account.
+.TP
+.BI \-\-ip " ADDRESS"
+Show only events from the given source address.
+.TP
+.B \-\-local\-only
+Show only peers on an attached subnet, that is, those whose MAC can be
+resolved.
+.TP
+.BI \-n " N" "\fR, \fP" \-\-limit " N"
+With
+.BR scan ,
+show only the last N events.
+.TP
+.B \-\-no\-rotated
+With
+.BR scan ,
+skip rotated files such as auth.log.1 and auth.log.2.gz.
+.TP
+.B \-\-from\-start
+With
+.BR watch ,
+also emit the events already in the file before following it.
+.TP
+.B \-\-json
+Print one JSON object per event instead of a table.
+.TP
+.BR \-v ", " \-\-verbose
+Show per-event details: method, target account, command, attribution note.
+.TP
+.B \-\-no\-colour
+Disable coloured output.
+.SH EXIT STATUS
+.TP
+.B 0
+Success.
+.TP
+.B 2
+No usable log source, or the requested one could not be read.
+.SH FILES
+.TP
+.I /var/log/auth.log
+Default source on Debian, Ubuntu and Kali.
+.TP
+.I /var/log/secure
+Default source on RHEL-family systems.
+.TP
+.I /proc/net/arp
+Consulted, together with
+.BR "ip neigh" (8),
+for MAC resolution.
+.SH NOTES
+Reading the authentication log requires membership in the
+.B adm
+group, which is the default for the desktop user on Debian-family systems, or
+running the tool through
+.BR sudo (8).
+.SH SEE ALSO
+.BR spurenjaeger-gui (1),
+.BR journalctl (1),
+.BR ip-neighbour (8),
+.BR auth.log (5)
+.SH AUTHOR
+Ali Kiratli <alikiratlide@gmail.com>

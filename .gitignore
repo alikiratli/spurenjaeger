@@ -10,3 +10,12 @@ venv/
 # generated test data
 sample-auth.log
 *.log
+
+# debian packaging build artefacts
+.pybuild/
+debian/files
+debian/debhelper-build-stamp
+debian/spurenjaeger/
+debian/.debhelper/
+debian/*.substvars
+debian/*.debhelper

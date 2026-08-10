@@ -33,6 +33,7 @@ if gtk_missing is None and not os.environ.get("DISPLAY"):
 pytestmark = pytest.mark.skipif(bool(gtk_missing), reason=gtk_missing or "")
 
 if not gtk_missing:
+    from spurenjaeger.gui.app import _as_path
     from spurenjaeger.gui.details import DetailPane
     from spurenjaeger.gui.eventtable import EventTable
     from spurenjaeger.gui.window import MainWindow
@@ -158,6 +159,20 @@ def test_missing_log_file_surfaces_an_error(window, tmp_path):
     assert not window.start_button.get_active(), "must not enter monitoring state"
     assert window.info_bar.get_visible()
     assert not window.monitor.running
+
+
+@pytest.mark.parametrize("value,expected", [
+    ("/var/log/auth.log", "/var/log/auth.log"),
+    (b"/var/log/auth.log", "/var/log/auth.log"),
+    # A GVariant bytestring unpacks to a list of ints; Path() rejects it, so
+    # --log used to crash the GUI on startup.
+    (list(b"/var/log/auth.log"), "/var/log/auth.log"),
+    (None, None),
+    ("", None),
+])
+def test_log_option_accepts_every_glib_shape(value, expected):
+    result = _as_path(value)
+    assert (str(result) if result is not None else None) == expected
 
 
 def test_status_line_counts_events(window, events):

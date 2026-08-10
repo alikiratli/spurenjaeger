@@ -1,0 +1,41 @@
+Source: spurenjaeger
+Section: admin
+Priority: optional
+Maintainer: Ali Kiratli <alikiratlide@gmail.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-python,
+               pybuild-plugin-pyproject,
+               python3-all,
+               python3-setuptools,
+               python3-pytest <!nocheck>
+Standards-Version: 4.7.0
+Homepage: https://github.com/alikiratli/spurenjaeger
+Rules-Requires-Root: no
+
+Package: spurenjaeger
+Architecture: all
+Depends: ${python3:Depends},
+         ${misc:Depends}
+# The graphical interface is optional at runtime: it reports which packages to
+# install and exits cleanly when they are absent, so the command line tool
+# stays usable on a headless host. Recommends still pulls them in by default.
+Recommends: python3-gi,
+            gir1.2-gtk-3.0
+Suggests: iproute2
+Description: authentication log monitor with network attribution
+ Spurenjaeger watches Linux authentication logs for login activity, extracts
+ the source address of every attempt, and resolves the peer's MAC address
+ where that is physically possible.
+ .
+ It reads /var/log/auth.log (or /var/log/secure, or the systemd journal) and
+ recognises events from sshd, sudo, su and login: successful and failed
+ logins, attempts against non-existent accounts, session activity and
+ privilege escalation.
+ .
+ A MAC address is reported only for peers on an attached subnet, where the
+ kernel neighbour table holds the answer. For routed connections the layer-2
+ header is rewritten at every hop, so the peer's MAC never reaches the host;
+ rather than passing the gateway's MAC off as the peer's, the tool reports the
+ limitation.
+ .
+ Both a command line interface and a GTK 3 window are provided.

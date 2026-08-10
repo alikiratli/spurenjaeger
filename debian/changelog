@@ -1,0 +1,9 @@
+spurenjaeger (0.1.0) unstable; urgency=medium
+
+  * Initial release.
+    - auth.log, /var/log/secure and systemd journal sources
+    - sshd, sudo, su and login event parsing
+    - MAC attribution for peers on an attached subnet
+    - command line interface and GTK 3 window
+
+ -- Ali Kiratli <alikiratlide@gmail.com>  Mon, 10 Aug 2026 21:46:53 +0200

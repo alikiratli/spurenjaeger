@@ -14,6 +14,23 @@ from .window import MainWindow  # noqa: E402
 APPLICATION_ID = "org.spurenjaeger.Spurenjaeger"
 
 
+def _as_path(value) -> Path | None:
+    """Turn whatever GLib handed back for an option into a Path, or None.
+
+    Option values arrive as str, but bytestring variants (and the list of ints
+    they unpack to) are accepted too, so a decoding quirk cannot crash startup.
+    """
+    if not value:
+        return None
+    if isinstance(value, str):
+        return Path(value)
+    if isinstance(value, bytes):
+        return Path(value.decode("utf-8", "replace"))
+    if isinstance(value, (list, tuple)):
+        return Path(bytes(value).decode("utf-8", "replace"))
+    return Path(str(value))
+
+
 class SpurenjaegerApp(Gtk.Application):
     def __init__(self) -> None:
         super().__init__(
@@ -24,8 +41,10 @@ class SpurenjaegerApp(Gtk.Application):
         self.use_journal: bool | None = None
         self.autostart = False
 
+        # STRING, not FILENAME: the latter arrives as a GVariant bytestring that
+        # unpacks to a list of ints, which Path() rightly refuses.
         self.add_main_option(
-            "log", ord("l"), GLib.OptionFlags.NONE, GLib.OptionArg.FILENAME,
+            "log", ord("l"), GLib.OptionFlags.NONE, GLib.OptionArg.STRING,
             "Authentication log file to read", "PATH",
         )
         self.add_main_option(
@@ -40,11 +59,7 @@ class SpurenjaegerApp(Gtk.Application):
     def do_command_line(self, command_line) -> int:
         options = command_line.get_options_dict().end().unpack()
 
-        raw_path = options.get("log")
-        if raw_path:
-            if isinstance(raw_path, bytes):
-                raw_path = raw_path.decode("utf-8", "replace")
-            self.log_path = Path(raw_path)
+        self.log_path = _as_path(options.get("log"))
         self.use_journal = True if options.get("journal") else None
         self.autostart = bool(options.get("start"))
 

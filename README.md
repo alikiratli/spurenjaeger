@@ -26,8 +26,19 @@ be false, so it is never done.
 
 ## Install
 
+As a Debian package (what Kali, Debian and Ubuntu users want):
+
 ```bash
-git clone <repo> && cd spurenjaeger
+sudo apt install devscripts debhelper dh-python pybuild-plugin-pyproject \
+                 python3-all python3-setuptools python3-pytest
+dpkg-buildpackage -us -uc -b
+sudo dpkg -i ../spurenjaeger_0.1.0_all.deb
+sudo apt install -f          # pulls the recommended GTK packages
+```
+
+Or straight from the source tree for development:
+
+```bash
 pip install -e .
 ```
 
@@ -118,6 +129,7 @@ spurenjaeger/
     app.py           Gtk.Application and its options
 data/
   spurenjaeger.desktop   menu entry for Kali/GNOME/XFCE
+debian/                  Debian packaging (dh + pybuild), man pages
 ```
 
 Adding support for another daemon means appending one `Rule` in
@@ -125,8 +137,16 @@ Adding support for another daemon means appending one `Rule` in
 
 ## Status
 
-Core, CLI and GTK3 interface are working, covered by 66 tests. Debian
-packaging (`debian/`) is the next step towards a Kali tool submission.
+Core, CLI, GTK3 interface and Debian packaging are working, covered by 71
+tests. The built package is lintian-clean.
+
+The changelog targets `unstable`, which is what Debian and Kali expect. Running
+lintian on an *Ubuntu* host reports `bad-distribution-in-changes-file` for it;
+that tag is an artefact of the host distribution, not a packaging defect.
+
+Next step towards a Kali tool submission: open a request on
+[bugs.kali.org](https://bugs.kali.org) describing the tool, its dependencies,
+how it differs from existing ones, and pointing at this repository.
 
 ## License
 
