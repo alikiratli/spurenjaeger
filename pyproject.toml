@@ -34,6 +34,9 @@ dev = ["pytest>=7.0"]
 [project.scripts]
 spurenjaeger = "spurenjaeger.cli:main"
 
+[project.gui-scripts]
+spurenjaeger-gui = "spurenjaeger.gui:main"
+
 [project.urls]
 Homepage = "https://github.com/spurenjaeger/spurenjaeger"
 

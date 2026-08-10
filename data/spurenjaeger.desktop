@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Spurenjäger
+GenericName=Authentication Log Monitor
+Comment=Watch Linux login activity and identify where attempts come from
+Exec=spurenjaeger-gui
+Icon=security-high
+Terminal=false
+Categories=System;Security;Monitor;
+Keywords=security;log;ssh;login;auth;forensics;network;
+StartupNotify=true

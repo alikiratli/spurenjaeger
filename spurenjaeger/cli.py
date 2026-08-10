@@ -17,6 +17,7 @@ import sys
 from pathlib import Path
 
 from . import __version__
+from .filters import EventFilter
 from .models import AuthEvent, EventType, NetworkScope
 from .monitor import Monitor, MonitorError
 from .network import local_networks, neighbour_table
@@ -78,16 +79,12 @@ def _build_monitor(args) -> Monitor:
 
 
 def _filter(events, args):
-    for event in events:
-        if args.failures_only and not event.event_type.is_failure:
-            continue
-        if args.user and event.username != args.user:
-            continue
-        if args.ip and event.source_ip != args.ip:
-            continue
-        if args.local_only and event.scope is not NetworkScope.LOCAL:
-            continue
-        yield event
+    return EventFilter(
+        failures_only=args.failures_only,
+        local_only=args.local_only,
+        username=args.user,
+        source_ip=args.ip,
+    ).apply(events)
 
 
 def _emit(events, args, stream=sys.stdout) -> int:

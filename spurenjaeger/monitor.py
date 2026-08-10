@@ -21,6 +21,7 @@ from .sources.journal import JournalSource, journalctl_available
 from .sources.logfile import LogFileSource, default_log_path, read_history
 
 EventCallback = Callable[[AuthEvent], None]
+ErrorCallback = Callable[[Exception], None]
 
 
 class MonitorError(RuntimeError):
@@ -45,7 +46,10 @@ class Monitor:
         self._file_source: LogFileSource | None = None
         self._journal_source: JournalSource | None = None
         self._callbacks: list[EventCallback] = []
+        self._error_callbacks: list[ErrorCallback] = []
         self.queue: "queue.Queue[AuthEvent]" = queue.Queue()
+        #: last failure raised by the background thread, if any
+        self.error: Exception | None = None
 
     # -- source selection --------------------------------------------------
     def resolve_source(self) -> tuple[str, Path | None]:
@@ -141,10 +145,19 @@ class Monitor:
     def subscribe(self, callback: EventCallback) -> None:
         self._callbacks.append(callback)
 
+    def subscribe_error(self, callback: ErrorCallback) -> None:
+        """Called from the monitor thread when streaming dies.
+
+        A GUI consumer must marshal back onto its own main loop; the callback
+        does not run on it.
+        """
+        self._error_callbacks.append(callback)
+
     def start(self, from_start: bool = False) -> None:
         if self._thread and self._thread.is_alive():
             return
         self._stop.clear()
+        self.error = None
         self._thread = threading.Thread(
             target=self._run,
             args=(from_start,),
@@ -176,11 +189,17 @@ class Monitor:
                         callback(event)
                     except Exception:  # a bad consumer must not kill the monitor
                         continue
-        except MonitorError:
-            raise
-        except Exception:
-            if not self._stop.is_set():
-                raise
+        except Exception as error:
+            # Raising here would only print a traceback into a thread nobody
+            # watches; the failure has to reach whoever started the monitor.
+            if self._stop.is_set():
+                return
+            self.error = error
+            for callback in self._error_callbacks:
+                try:
+                    callback(error)
+                except Exception:
+                    continue
 
 
 def _readable(path: Path) -> bool:

@@ -59,6 +59,22 @@ spurenjaeger arp
 Useful flags: `-l/--log <path>`, `-j/--journal`, `-u/--user`, `--ip`,
 `-n/--limit`, `--no-rotated`.
 
+## Graphical interface
+
+```bash
+sudo apt install python3-gi gir1.2-gtk-3.0    # distro packages, not PyPI
+spurenjaeger-gui                              # or: spurenjaeger-gui -l /var/log/auth.log -s
+```
+
+Live event table coloured by severity, filters for failures and for peers whose
+MAC is actually resolvable, a detail pane showing the attribution reasoning and
+the raw log line, and JSON export of whatever is currently on screen.
+
+The monitor runs on its own thread and never touches GTK: events reach the
+window through a queue drained on the main loop, in bounded batches, so a burst
+of log traffic cannot freeze the interface. Auto-scroll pauses while you are
+scrolled up reading something.
+
 ## Development without real attacks
 
 A generator produces realistic log traffic so live mode can be exercised
@@ -73,7 +89,8 @@ Tests:
 
 ```bash
 pip install -e ".[dev]"
-pytest
+pytest                      # GTK tests skip without PyGObject or a display
+xvfb-run -a pytest          # includes them
 ```
 
 ## Layout
@@ -92,7 +109,15 @@ spurenjaeger/
     interfaces.py    attached subnets — decides whether a MAC exists at all
     resolver.py      scope classification, caching, ARP probing
   monitor.py         source → parser → enrichment pipeline
+  filters.py         the filter predicate, shared by both front ends
   cli.py             command line front end
+  gui/
+    window.py        main window, threading boundary, error surfacing
+    eventtable.py    filtered, auto-scrolling event list
+    details.py       selected event, attribution reasoning, raw line
+    app.py           Gtk.Application and its options
+data/
+  spurenjaeger.desktop   menu entry for Kali/GNOME/XFCE
 ```
 
 Adding support for another daemon means appending one `Rule` in
@@ -100,7 +125,8 @@ Adding support for another daemon means appending one `Rule` in
 
 ## Status
 
-Core and CLI are working. A GTK3 front end is next.
+Core, CLI and GTK3 interface are working, covered by 66 tests. Debian
+packaging (`debian/`) is the next step towards a Kali tool submission.
 
 ## License
 
