@@ -11,7 +11,7 @@ readme = "README.md"
 # Kali rolling ships 3.11+, Debian 12 ships 3.11.
 requires-python = ">=3.10"
 license = { text = "GPL-3.0-or-later" }
-authors = [{ name = "Spurenjaeger contributors" }]
+authors = [{ name = "Ali Kiratli", email = "alikiratlide@gmail.com" }]
 keywords = ["security", "forensics", "linux", "auth.log", "ssh", "monitoring"]
 classifiers = [
     "Development Status :: 3 - Alpha",
@@ -38,7 +38,7 @@ spurenjaeger = "spurenjaeger.cli:main"
 spurenjaeger-gui = "spurenjaeger.gui:main"
 
 [project.urls]
-Homepage = "https://github.com/spurenjaeger/spurenjaeger"
+Homepage = "https://github.com/alikiratli/spurenjaeger"
 
 [tool.setuptools.packages.find]
 include = ["spurenjaeger*"]
