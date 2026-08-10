@@ -83,27 +83,51 @@ The developer guide asks for this workflow:
 5. Add `spurenjaeger` to `lists/to-release` — **not** `lists/to-release-arm`.
 6. Open the PR titled `spurenjaeger: initial commit`.
 
-Steps 1–3 need an Arch or BlackArch machine. Without one, Route A is the
-honest option: send the PKGBUILD and say plainly that it has not been built in
-a clean chroot yet.
+Steps 1 and 2 are done: the package builds and runs in a clean Arch chroot
+(see below). Step 3 — installing on a full BlackArch system to check for file
+conflicts — has not been done, since that needs BlackArch itself. The paths
+the package claims are `/usr/bin/spurenjaeger{,-gui}`,
+`/usr/share/man/man1/spurenjaeger{,-gui}.1.gz`,
+`/usr/share/applications/spurenjaeger.desktop` and the Python site-packages
+directory, none of which are shared with another package, so a conflict is
+unlikely but unproven.
 
 ## What has actually been verified
 
-Not built under `makepkg` — no Arch system was available. What was checked, on
-the real sdist:
+Built and installed with real `makepkg` in an Arch chroot (Arch bootstrap
+rootfs, `base-devel`, Python 3.14.6, namcap 3.6.0):
 
-- `bash -n` on the PKGBUILD: valid.
-- The `sha512sum` matches the sdist in `dist/`.
-- `build()` — `python -m build --wheel --no-isolation` produces the wheel.
-- `check()` — 71 tests pass.
-- `package()` — `python -m installer` plus the `install` lines produce the
-  expected tree: both entry points, the Python package including `py.typed`,
-  both man pages, the desktop entry, README and LICENSE.
-- The staged copy runs outside the source tree.
+- `makepkg -f` completes: `build()`, `check()` and `package()` all succeed,
+  producing `spurenjaeger-0.1.0-1-any.pkg.tar.zst`.
+- `check()` runs the suite in the build environment — 54 passed, 17 skipped.
+  The GTK tests skip themselves because the chroot has no display, which is
+  the behaviour they are designed for.
+- `namcap` on the built package reports **no errors**. The four remaining
+  warnings all read "Dependency X detected but optional" for `python-gobject`,
+  `gtk3`, `glib2` and `pango` — correct, since the GUI genuinely is optional.
+  `namcap` on the PKGBUILD reports only "Missing Maintainer tag", which
+  BlackArch's own template and packages also omit.
+- `pacman -U` installs it, and the installed copy runs from `/`: `--version`,
+  `scan` against a log file with correct scope classification, both man pages
+  in place, and `spurenjaeger-gui` exiting with status 3 and naming the
+  missing packages when PyGObject is absent.
 
-The remaining unknowns are Arch-specific: dependency names resolving
-(`python-gobject`, `gtk3`, `iproute2` all exist in Arch), and namcap/file
-conflicts.
+Two defects were found and fixed this way:
+
+- `namcap` errored with `Dependency glib2 detected and not included`. The GUI
+  uses `GLib` and `Gio` directly and neither was declared; `glib2` (and
+  `pango`, for the same reason) are now listed in `optdepends`.
+- `license=('GPL3')` errored as not a valid SPDX identifier. Current Arch
+  requires SPDX, so it is `GPL-3.0-or-later`. Older BlackArch PKGBUILDs still
+  carry the legacy form; namcap no longer accepts it.
+
+One warning during `check()` comes from PyGObject itself
+(`GLib.unix_signal_add_full is deprecated`), not from this project.
+
+The build used a local copy of the sdist rather than the `source=` URL, since
+the PyPI upload has not happened yet — the checksum is identical, so
+everything after the download was exercised for real. The URL itself is the
+one remaining unverified line.
 
 ## If you would rather not depend on PyPI
 

@@ -9,10 +9,12 @@ groups=('blackarch' 'blackarch-defensive' 'blackarch-forensic'
         'blackarch-networking')
 arch=('any')
 url='https://github.com/alikiratli/spurenjaeger'
-license=('GPL3')
+license=('GPL-3.0-or-later')
 depends=('python')
 optdepends=('python-gobject: graphical interface'
             'gtk3: graphical interface'
+            'glib2: graphical interface'
+            'pango: graphical interface'
             'iproute2: local subnet detection and IPv6 neighbours')
 makedepends=('python-build' 'python-installer' 'python-setuptools'
              'python-wheel')
