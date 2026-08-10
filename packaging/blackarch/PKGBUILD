@@ -1,0 +1,49 @@
+# This file is part of BlackArch Linux ( https://www.blackarch.org/ ).
+# See COPYING for license details.
+
+pkgname=spurenjaeger
+pkgver=0.1.0
+pkgrel=1
+pkgdesc='Monitors Linux authentication logs and resolves the MAC address of login attempts originating on an attached subnet.'
+groups=('blackarch' 'blackarch-defensive' 'blackarch-forensic'
+        'blackarch-networking')
+arch=('any')
+url='https://github.com/alikiratli/spurenjaeger'
+license=('GPL3')
+depends=('python')
+optdepends=('python-gobject: graphical interface'
+            'gtk3: graphical interface'
+            'iproute2: local subnet detection and IPv6 neighbours')
+makedepends=('python-build' 'python-installer' 'python-setuptools'
+             'python-wheel')
+checkdepends=('python-pytest')
+source=("https://files.pythonhosted.org/packages/source/${pkgname::1}/$pkgname/$pkgname-$pkgver.tar.gz")
+sha512sums=('26dfe7d159421bcba7e2899b95e42422c4681e287e3b4a159e6d9ce1fd20fc3dd4bfd44e12f5f1a53f639ff2d4308b25b837b690b7ee224cc8ce230f08e81fe4')
+
+build() {
+  cd "$pkgname-$pkgver"
+
+  python -m build --wheel --no-isolation
+}
+
+check() {
+  cd "$pkgname-$pkgver"
+
+  # The GTK tests skip themselves without a display, so this stays headless.
+  python -m pytest -q
+}
+
+package() {
+  cd "$pkgname-$pkgver"
+
+  python -m installer --destdir="$pkgdir" dist/*.whl
+
+  install -Dm644 debian/spurenjaeger.1 \
+    "$pkgdir/usr/share/man/man1/spurenjaeger.1"
+  install -Dm644 debian/spurenjaeger-gui.1 \
+    "$pkgdir/usr/share/man/man1/spurenjaeger-gui.1"
+  install -Dm644 data/spurenjaeger.desktop \
+    "$pkgdir/usr/share/applications/spurenjaeger.desktop"
+  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+}
