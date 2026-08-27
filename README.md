@@ -1,3 +1,5 @@
+[Deutsch](README.de.md) · [English](README.md) · [Türkçe](README.tr.md)
+
 # Spurenjäger
 
 [![PyPI](https://img.shields.io/pypi/v/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
