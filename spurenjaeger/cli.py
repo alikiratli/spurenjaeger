@@ -19,7 +19,7 @@ from pathlib import Path
 
 from . import __version__
 from .detect import Alert, BruteForceDetector, DetectorConfig
-from .evidence import Case, LedgerError
+from .evidence import Case, LedgerError, from_auth_event
 from .filters import EventFilter
 from .models import AuthEvent, EventType, NetworkScope
 from .monitor import Monitor, MonitorError
@@ -143,6 +143,75 @@ def _emit_alert(alert: Alert, args, stream=sys.stdout) -> None:
         print(format_alert(alert, colour=colour), file=stream, flush=True)
 
 
+def _events_behind(alert: Alert, events: list) -> list:
+    """The neutral events an alert was drawn from.
+
+    The detector keeps only the timestamps and usernames of the failures in
+    its window, not the events themselves, so this is a reconstruction from
+    the same run's output: the failures from that source between the alert's
+    first_seen and the alert itself, plus the login that triggered a
+    success-after-failures. It matches what the detector held, but the ledger
+    record says how the set was derived rather than implying the detector
+    handed it over.
+    """
+    return [
+        event for event in events
+        if event.origin == alert.source
+        and alert.first_seen <= event.timestamp <= alert.timestamp
+        and (event.kind.endswith(("login_failure", "invalid_user"))
+             or event.kind.endswith("login_success"))
+    ]
+
+
+def _record_scan(args, monitor: Monitor, auth_events: list[AuthEvent],
+                 alerts: list[Alert]) -> str:
+    """Write what this scan collected and concluded into the case.
+
+    Registration first, because that is the acquisition; then what was derived
+    from it; then the conclusions, each bound to the events it rests on. The
+    order is the order the claims depend on each other in.
+    """
+    case = Case(Path(args.case), actor=args.actor)
+    ledger = case.stream(args.stream)
+
+    kind, path = monitor.resolve_source()
+    evidence_id = args.evidence_id or (path.name if path else "systemd-journal")
+    if path is not None:
+        ledger.register_evidence(path, evidence_id=evidence_id,
+                                 description=args.description)
+    else:
+        ledger.register_source(
+            evidence_id, kind="systemd-journal",
+            description=args.description,
+            host=os.uname().nodename if hasattr(os, "uname") else None,
+        )
+
+    # The locator is the event's position in this ingest, not a byte offset -
+    # the parser does not carry line numbers. raw_digest pins the exact line
+    # content, which is the stronger handle for finding it again anyway.
+    events = [
+        from_auth_event(event, evidence_id, locator=f"{evidence_id}#{index}")
+        for index, event in enumerate(auth_events)
+    ]
+    ledger.record_events(events, evidence_id, detail={
+        "included_rotated": not args.no_rotated,
+        "source_kind": kind,
+    })
+
+    for alert in alerts:
+        ledger.record_finding(
+            alert.summary(),
+            _events_behind(alert, events),
+            kind=alert.kind.value,
+            source=alert.source,
+            severity=alert.severity,
+            binding="reconstructed from source and correlation window",
+        )
+    return (f"recorded {len(events)} event(s) and {len(alerts)} finding(s) "
+            f"as {evidence_id} in stream {ledger.stream_id}, "
+            f"case head {case.head()[:16]}")
+
+
 def cmd_scan(args) -> int:
     monitor = _build_monitor(args)
     detector = _build_detector(args)
@@ -151,6 +220,8 @@ def cmd_scan(args) -> int:
     # narrowing the view must not change what counts as an attack.
     all_events = monitor.scan(include_rotated=not args.no_rotated)
     alerts = detector.feed_all(all_events) if detector else []
+
+    recorded = _record_scan(args, monitor, all_events, alerts) if args.case else None
 
     events = list(_filter(all_events, args))
     if args.limit:
@@ -165,6 +236,10 @@ def cmd_scan(args) -> int:
         print(f"\n{count} event(s) from {monitor.describe_source()}")
         _print_summary(events)
         _print_alerts(alerts, args)
+        if recorded:
+            print(f"\n{recorded}")
+    elif recorded:
+        print(json.dumps({"record": "custody", "summary": recorded}), flush=True)
     return 0
 
 
@@ -479,6 +554,19 @@ def build_parser() -> argparse.ArgumentParser:
     scan.add_argument("-n", "--limit", type=int, help="show only the last N events")
     scan.add_argument("--no-rotated", action="store_true",
                       help="skip rotated files (auth.log.1, auth.log.2.gz, ...)")
+    # Recording into a case is opt-in: a scan run to look at something is not
+    # an examination, and filling a custody record with idle looks would make
+    # the record worth less, not more.
+    scan.add_argument("--case", metavar="DIR",
+                      help="also record this scan in a case's chain of custody")
+    scan.add_argument("--stream", metavar="ID",
+                      help="stream to write to (default: this operator's)")
+    scan.add_argument("--actor", metavar="WHO",
+                      help="override the recorded operator (default user@host)")
+    scan.add_argument("--evidence-id", metavar="ID",
+                      help="identifier for the source (default: its file name)")
+    scan.add_argument("--description", metavar="TEXT",
+                      help="how the source was acquired")
     scan.set_defaults(func=cmd_scan)
 
     watch = subparsers.add_parser("watch", parents=[common],

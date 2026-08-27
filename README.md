@@ -184,6 +184,33 @@ is printed by `show` and `check`. That is the value to quote in a report or
 hand to a second custodian: a single line, recorded outside the machine, is
 what closes the remaining gap between tamper evidence and tamper proofing.
 
+
+### Recording a scan
+
+`scan --case` makes an ordinary run leave a custody record behind: the log is
+registered by hash, every parsed event is recorded by digest, and each alert is
+written as a finding bound to the events it rests on.
+
+```bash
+spurenjaeger scan -l /mnt/evidence/auth.log --case cases/2026-021 \
+    --evidence-id E1 --description "imaged on site 2026-08-27"
+...
+3 alert(s):
+  !! 21:00:30  success_after_failures  203.0.113.19  root logged in after 8 failed attempt(s)
+
+recorded 9 event(s) and 3 finding(s) as E1 in stream ali@lab01, case head 8ecf22a9
+```
+
+Recording is opt-in. A scan run to look at something is not an examination, and
+filling a custody record with idle looks would make it worth less, not more.
+Display filters (`-u`, `--ip`, `-n`) never narrow what gets recorded, for the
+same reason they never narrow what gets correlated.
+
+A source that cannot be pinned - the live journal, whose contents change while
+you read it - is registered explicitly as unpinned rather than given a digest
+that would mean nothing. Everything derived from it is still bound by the event
+digests.
+
 ## Graphical interface
 
 ```bash
@@ -259,7 +286,7 @@ Adding support for another daemon means appending one `Rule` in
 ## Status
 
 Core, CLI, GTK3 interface, brute force detection, the custody ledger and
-packaging for both Debian and Arch are working, covered by 166 tests. The
+packaging for both Debian and Arch are working, covered by 182 tests. The
 Debian package is lintian-clean; the Arch package builds under `makepkg` with
 no namcap errors.
 

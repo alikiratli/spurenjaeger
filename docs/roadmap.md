@@ -73,6 +73,11 @@ all — a filesystem mtime is not a log line is not our own observation.
 without saying which evidence item and which collector produced it. An event
 that cannot be traced back to a byte offset is an assertion, not a finding.
 
+**Recording is opt-in, and unpinnable sources say so.** A scan run to look at
+something is not an examination; a custody record filled with idle looks is
+worth less, not more. And a live journal has no fixed bytes to hash, so it is
+registered as explicitly unpinned rather than given a meaningless digest.
+
 **The ledger stores digests, not data.** Ingest records the count and the hash
 of every event derived from an item, plus a set digest that ignores order. That
 is enough to prove later that an exported event set is the one that was
@@ -110,9 +115,10 @@ value without coordinating. That is the one line worth putting in a report.
 - [x] **Adapters** — `AuthEvent` and `Alert` into the neutral schema.
 - [x] **Cases** — several streams per case, cross-linked at join time, verified
       as one; `spurenjaeger ledger open/join/add/note/show/check`.
-- [ ] **Wire ingest into the case** — `scan --case` registers the log file in
-      the operator's stream, records the events it derived and the alerts it
-      concluded, so a normal run produces a custody record without extra steps.
+- [x] **Wire ingest into the case** — `scan --case` registers the source,
+      records every derived event by digest, and writes each alert as a finding
+      bound to the events it rests on. Opt-in, and display filters never narrow
+      what is recorded.
 - [ ] **Timeline store** — merge `Event` streams from several evidence items,
       ordered by corrected time, exportable as JSONL.
 - [ ] **Clock skew** — measure an offset against a reference (a known-good NTP

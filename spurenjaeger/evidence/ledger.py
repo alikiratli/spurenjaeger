@@ -344,8 +344,31 @@ class Ledger:
             "path": str(source.resolve()),
             "size": stat.st_size,
             "sha256": file_digest(source),
+            "pinned": True,
             "mtime": datetime.fromtimestamp(
                 stat.st_mtime, tz=timezone.utc).isoformat(),
+            "description": description,
+            **extra,
+        })
+
+    def register_source(self, evidence_id: str, kind: str,
+                        description: str | None = None,
+                        **extra: Any) -> LedgerRecord:
+        """Record a source that has no fixed bytes to pin.
+
+        A live journal or a capture still running cannot be hashed: what it
+        contains changes while you read it. Recording it as explicitly
+        unpinned is more honest than refusing to work with it, and far more
+        honest than storing a digest that would mean nothing. Everything
+        derived from it is still bound by the event digests.
+        """
+        return self.append(ACTION_EVIDENCE_REGISTERED, {
+            "evidence_id": evidence_id,
+            "kind": kind,
+            "sha256": None,
+            "pinned": False,
+            "unpinnable_because": "the source has no fixed content to hash",
+            "observed_at": datetime.now(timezone.utc).isoformat(),
             "description": description,
             **extra,
         })
@@ -364,6 +387,12 @@ class Ledger:
                 registered = record
         if registered is None:
             raise LedgerError(f"no evidence registered under {evidence_id!r}")
+        if not registered.data.get("pinned", True):
+            raise LedgerError(
+                f"{evidence_id} was registered unpinned "
+                f"({registered.data.get('kind', 'no fixed content')}) - there "
+                "is no digest to check it against"
+            )
 
         target = Path(path) if path else Path(registered.data["path"])
         if not target.is_file():

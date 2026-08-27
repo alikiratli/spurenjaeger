@@ -5,6 +5,70 @@ The plan itself lives in [roadmap.md](roadmap.md); this file is the diary.
 
 ---
 
+## 2026-08-27 (3) — the payoff: scan writes its own custody record
+
+Committed both earlier sessions first, on branch `evidence-layer`:
+`b195818` (event schema) and `5d08f1a` (chain of custody).
+
+### Done
+
+**`scan --case DIR`** — an ordinary run now leaves a custody record. In order,
+because that is the order the claims depend on each other in: register the
+source, record every parsed event by digest, then write each alert as a finding
+bound to the events it rests on.
+
+New flags on `scan`: `--case`, `--stream`, `--actor`, `--evidence-id`,
+`--description`.
+
+**Recording is opt-in.** A scan run to look at something is not an examination,
+and a custody record full of idle looks is worth less, not more.
+
+**Display filters never narrow what is recorded** — the same rule that already
+governs what gets correlated. There is a test for it, because it is exactly the
+kind of thing that would rot silently.
+
+**Unpinnable sources.** `Ledger.register_source()` records a source with no
+fixed bytes — the live journal — as explicitly unpinned, with the reason,
+rather than storing a digest that would mean nothing. `register_evidence()` now
+marks its records `pinned: True`, and `verify_evidence()` refuses an unpinned
+registration with a message saying why instead of comparing against `None`.
+
+**Alert binding is honest about being a reconstruction.** The detector keeps
+only timestamps and usernames in its window, not the events, so the finding's
+`derived_from` is rebuilt from the same run's output by source and window. The
+record carries `binding: "reconstructed from source and correlation window"` so
+it does not imply the detector handed the set over.
+
+**Tests** — 16 new (`tests/test_cli_scan.py` plus two in `test_ledger.py`),
+182 passing. Verified end to end: nine events, three findings, the
+success-after-failures finding resting on all eight failures and the login.
+
+### Known softness
+
+* The alert binding above. The clean fix is for `_SourceState` to retain the
+  events instead of `(timestamp, username)` tuples, so `Alert` can carry its own
+  inputs. That is a change to `detect.py` with test impact — worth doing before
+  the report stage, not urgent now.
+* Still no `close_case` / sealing verb, and still no re-anchoring (see below).
+
+### Open questions, unchanged
+
+* **Re-anchoring.** `join` anchors to the parent's head at join time only, so
+  history after the join is not mutually covered. A periodic `anchor` record
+  naming every sibling's current head would close it.
+* **Does `Event` need a duration?** Sessions and processes have a start and an
+  end; two events is honest but makes some correlation awkward.
+
+### Next session starts here
+
+1. **Timeline store** — merge `Event` streams from several evidence items,
+   ordered by corrected time, exportable as JSONL. Nothing else can land until
+   a second source has somewhere to go.
+2. Then a second ingest source (filesystem walk with hashes and MAC times) —
+   the thing that actually proves the neutral schema was worth building.
+
+---
+
 ## 2026-08-27 (2) — cases: many streams, one verifiable whole
 
 Answering the question the first session left open: **per case or per host?**
@@ -77,7 +141,8 @@ failure output shown; roadmap records the decision and its reasoning.
 
 ### Deliberately not done
 
-* Still no commit — everything from both sessions is in the working tree.
+* No commit at the time — both sessions were committed at the start of
+  session 3 above.
 * No `close_case` / sealing verb. Worth having before the report stage.
 * `join` always anchors to the parent's head *now*. There is no re-anchor verb,
   so a long-running case has one anchor point per stream rather than periodic

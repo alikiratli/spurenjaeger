@@ -285,6 +285,21 @@ def test_a_missing_item_is_recorded_as_a_failure(ledger, tmp_path):
     assert ledger.find(ACTION_EVIDENCE_VERIFIED)[-1].data["reason"] == "file missing"
 
 
+def test_an_unpinnable_source_is_recorded_as_such(ledger):
+    """A live journal has no fixed bytes; saying so beats a meaningless hash."""
+    record = ledger.register_source("systemd-journal", kind="systemd-journal",
+                                    description="live host")
+    assert record.data["pinned"] is False
+    assert record.data["sha256"] is None
+    assert "no fixed content" in record.data["unpinnable_because"]
+
+
+def test_an_unpinned_source_cannot_be_hash_checked(ledger):
+    ledger.register_source("systemd-journal", kind="systemd-journal")
+    with pytest.raises(LedgerError, match="registered unpinned"):
+        ledger.verify_evidence("systemd-journal")
+
+
 def test_verifying_an_unregistered_item_is_an_error(ledger):
     ledger.open_stream("2026-014")
     with pytest.raises(LedgerError):
