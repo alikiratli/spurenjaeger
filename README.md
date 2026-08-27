@@ -1,3 +1,5 @@
+[Deutsch](README.de.md) · [English](README.md) · [Türkçe](README.tr.md)
+
 # Spurenjäger
 
 [![PyPI](https://img.shields.io/pypi/v/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
@@ -122,6 +124,95 @@ spurenjaeger arp
 Useful flags: `-l/--log <path>`, `-j/--journal`, `-u/--user`, `--ip`,
 `-n/--limit`, `--no-rotated`.
 
+## Chain of custody
+
+Findings are only worth what their custody record is worth. A case is a
+directory, and each custodian writes their own append-only, hash-chained
+stream inside it. Every record carries the hash of the record before it, so
+altering or removing an entry breaks every hash after it, and anyone can
+re-derive the chain with nothing but SHA-256 and the files.
+
+```bash
+spurenjaeger ledger open 2026-014 -d "barracks laptop"
+spurenjaeger ledger add /var/log/auth.log --id E1 -d "seized SSH log"
+spurenjaeger ledger note "took the images, SSH log first"
+
+# a second examiner, on their own machine, writing their own stream
+spurenjaeger ledger join -d "memory analysis"
+spurenjaeger ledger note "no injected code in the dump"
+
+spurenjaeger ledger show
+spurenjaeger ledger check --evidence E1     # exit 3 if custody does not hold
+```
+
+```
+cases/2026-014/
+  ledger-ali@lab01.jsonl          root: opened the case, took the images
+  ledger-mehmet@lab02.jsonl       joined for the memory analysis
+  ledger-ali@field-laptop.jsonl   acquired on site, copied in afterwards
+```
+
+One writer per file is the point: custody belongs to a person, and a single
+file appended to by two examiners at once is a corrupt file. Splitting by
+writer makes that discipline structural rather than hoped for, and a stream
+acquired offline merges into the case by being copied into the directory.
+
+**Why joining matters.** A stream that joins a case records its parent's head
+hash at that moment. The parent then cannot rewrite its own history before
+that point, because the child - a file the parent does not control - would
+stop resolving. A second custodian joining is, in effect, counter-signing the
+first one's chain:
+
+```
+$ spurenjaeger ledger check
+case 2026-014: FAILED - mehmet@lab02 does not link up: its parent ali@lab01
+has no record with that head - the parent's history was rewritten, or this
+stream belongs to another case
+  ali@lab01 (root): 2 record(s), head 700870c08e913721
+  mehmet@lab02 (from ali@lab01): 2 record(s), head 05f7a6ef5326e36a, LINK BROKEN
+```
+
+The rewritten file above verifies perfectly *on its own*. It is the sibling
+stream that catches it.
+
+`check` verifies every stream, the links between them, and - with
+`--evidence` - re-hashes a registered file against the digest taken at
+registration. It exits non-zero when any of that fails, so it can gate a
+script. The case directory comes from `--case`, `$SPURENJAEGER_CASE`, or
+`./spurenjaeger-case`.
+
+The case head - one digest covering every stream, independent of read order -
+is printed by `show` and `check`. That is the value to quote in a report or
+hand to a second custodian: a single line, recorded outside the machine, is
+what closes the remaining gap between tamper evidence and tamper proofing.
+
+
+### Recording a scan
+
+`scan --case` makes an ordinary run leave a custody record behind: the log is
+registered by hash, every parsed event is recorded by digest, and each alert is
+written as a finding bound to the events it rests on.
+
+```bash
+spurenjaeger scan -l /mnt/evidence/auth.log --case cases/2026-021 \
+    --evidence-id E1 --description "imaged on site 2026-08-27"
+...
+3 alert(s):
+  !! 21:00:30  success_after_failures  203.0.113.19  root logged in after 8 failed attempt(s)
+
+recorded 9 event(s) and 3 finding(s) as E1 in stream ali@lab01, case head 8ecf22a9
+```
+
+Recording is opt-in. A scan run to look at something is not an examination, and
+filling a custody record with idle looks would make it worth less, not more.
+Display filters (`-u`, `--ip`, `-n`) never narrow what gets recorded, for the
+same reason they never narrow what gets correlated.
+
+A source that cannot be pinned - the live journal, whose contents change while
+you read it - is registered explicitly as unpinned rather than given a digest
+that would mean nothing. Everything derived from it is still bound by the event
+digests.
+
 ## Graphical interface
 
 ```bash
@@ -173,6 +264,12 @@ spurenjaeger/
     resolver.py      scope classification, caching, ARP probing
   monitor.py         source → parser → enrichment pipeline
   detect.py          sliding-window correlation into brute force alerts
+  evidence/
+    event.py         source-agnostic Event — one shape for any forensic input
+    ledger.py        one custodian's append-only, hash-chained stream
+    case.py          streams bound into a case, cross-linked and verifiable
+    canonical.py     the one serialisation whose hash is authoritative
+    adapters.py      AuthEvent / Alert → Event
   filters.py         the filter predicate, shared by both front ends
   cli.py             command line front end
   gui/
@@ -190,9 +287,10 @@ Adding support for another daemon means appending one `Rule` in
 
 ## Status
 
-Core, CLI, GTK3 interface, brute force detection and packaging for both Debian
-and Arch are working, covered by 100 tests. The Debian package is
-lintian-clean; the Arch package builds under `makepkg` with no namcap errors.
+Core, CLI, GTK3 interface, brute force detection, the custody ledger and
+packaging for both Debian and Arch are working, covered by 182 tests. The
+Debian package is lintian-clean; the Arch package builds under `makepkg` with
+no namcap errors.
 
 The changelog targets `unstable`, which is what Debian and Kali expect. Running
 lintian on an *Ubuntu* host reports `bad-distribution-in-changes-file` for it;
@@ -201,6 +299,10 @@ that tag is an artefact of the host distribution, not a packaging defect.
 Next step towards a Kali tool submission: open a request on
 [bugs.kali.org](https://bugs.kali.org) describing the tool, its dependencies,
 how it differs from existing ones, and pointing at this repository.
+
+Where the tool is going beyond auth logs — a neutral event schema, triage for
+the volume problem, clock-skew correction across sources — is written down in
+[docs/roadmap.md](docs/roadmap.md).
 
 ## License
 
