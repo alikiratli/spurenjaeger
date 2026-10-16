@@ -69,6 +69,10 @@ parts:
     stage-packages:
       - python3-gi
       - iproute2
+    prime:
+      # tc's qdisc plugins come with iproute2 but only `ip` is used; the ATM
+      # one would otherwise drag in a missing libatm.
+      - -usr/lib/*/tc
     override-pull: |
       craftctl default
       craftctl set version="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
