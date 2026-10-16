@@ -42,6 +42,14 @@ platforms:
   amd64:
   arm64:
 
+slots:
+  # Gtk.Application registers its ID on the session bus to stay single
+  # instance; under confinement the name has to be declared to be owned.
+  dbus-spurenjaeger:
+    interface: dbus
+    bus: session
+    name: org.spurenjaeger.Spurenjaeger
+
 apps:
   spurenjaeger:
     command: bin/spurenjaeger
@@ -61,6 +69,8 @@ apps:
     environment:
       PYTHONPATH: $SNAP/usr/lib/python3/dist-packages
     plugs: *plugs
+    slots:
+      - dbus-spurenjaeger
 
 parts:
   spurenjaeger:
