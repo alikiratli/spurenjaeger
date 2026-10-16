@@ -1,0 +1,93 @@
+name: spurenjaeger
+title: Spurenjäger
+base: core24
+adopt-info: spurenjaeger
+summary: Authentication log monitor with network attribution
+description: |
+  Spurenjäger watches Linux authentication logs for login activity, extracts
+  the source address of every attempt, and resolves the peer's MAC address
+  where that is physically possible.
+
+  It reads /var/log/auth.log (or the systemd journal) and recognises events
+  from sshd, sudo, su and login: successful and failed logins, attempts
+  against non-existent accounts, session activity and privilege escalation.
+  Events are correlated per source to raise brute force, user enumeration and
+  success-after-failures alerts.
+
+  A MAC address is reported only for peers on an attached subnet, where the
+  kernel neighbour table holds the answer. For routed connections the tool
+  reports the limitation instead of passing the gateway's MAC off as the
+  peer's.
+
+  The log and neighbour table are behind interfaces that are not connected
+  automatically. After installing, connect them once:
+
+      sudo snap connect spurenjaeger:log-observe
+      sudo snap connect spurenjaeger:network-observe
+
+  Reading the logs also needs the usual permission: membership of the adm
+  group (the default for the first user on Ubuntu), or running as root.
+
+  Commands: spurenjaeger (command line) and spurenjaeger.gui (GTK window).
+license: GPL-3.0-or-later
+icon: data/spurenjaeger.svg
+website: https://github.com/alikiratli/spurenjaeger
+source-code: https://github.com/alikiratli/spurenjaeger
+issues: https://github.com/alikiratli/spurenjaeger/issues
+contact: alikiratlide@gmail.com
+grade: stable
+confinement: strict
+
+platforms:
+  amd64:
+  arm64:
+
+apps:
+  spurenjaeger:
+    command: bin/spurenjaeger
+    environment:
+      # python3-gi is staged from the archive, outside the plugin's venv.
+      PYTHONPATH: $SNAP/usr/lib/python3/dist-packages
+    plugs: &plugs
+      - log-observe      # /var/log/auth.log and the journal
+      - network-observe  # neighbour table, `ip addr` / `ip neigh`
+      - network          # the UDP nudge that provokes ARP resolution
+      - home             # case directories and exported logs
+  gui:
+    command: bin/spurenjaeger-gui
+    desktop: usr/share/applications/spurenjaeger.desktop
+    common-id: org.spurenjaeger.Spurenjaeger
+    extensions: [gnome]
+    environment:
+      PYTHONPATH: $SNAP/usr/lib/python3/dist-packages
+    plugs: *plugs
+
+parts:
+  spurenjaeger:
+    plugin: python
+    source: .
+    stage-packages:
+      - python3-gi
+      - iproute2
+    override-pull: |
+      craftctl default
+      craftctl set version="$(sed -n 's/^version = "\(.*\)"$/\1/p' pyproject.toml)"
+    override-build: |
+      craftctl default
+      install -Dm644 data/spurenjaeger.desktop \
+        "$CRAFT_PART_INSTALL/usr/share/applications/spurenjaeger.desktop"
+      install -Dm644 data/spurenjaeger.svg \
+        "$CRAFT_PART_INSTALL/usr/share/icons/hicolor/scalable/apps/spurenjaeger.svg"
+      install -Dm644 data/org.spurenjaeger.Spurenjaeger.metainfo.xml \
+        "$CRAFT_PART_INSTALL/usr/share/metainfo/org.spurenjaeger.Spurenjaeger.metainfo.xml"
+
+  # The base snap has no journalctl, and the host's is outside the sandbox.
+  # Only the binary and the libraries it pulls in are kept from systemd.
+  journalctl:
+    plugin: nil
+    stage-packages:
+      - systemd
+    prime:
+      - usr/bin/journalctl
+      - usr/lib/*/systemd/libsystemd-shared-*.so
+      - usr/lib/*/lib*.so*

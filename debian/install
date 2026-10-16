@@ -1,1 +1,3 @@
 data/spurenjaeger.desktop usr/share/applications
+data/spurenjaeger.svg usr/share/icons/hicolor/scalable/apps
+data/org.spurenjaeger.Spurenjaeger.metainfo.xml usr/share/metainfo
