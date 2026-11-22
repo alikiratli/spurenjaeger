@@ -4,6 +4,8 @@
 [![Python](https://img.shields.io/pypi/pyversions/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/alikiratli/spurenjaeger/blob/main/LICENSE)
 
+> **Development:** Solo project by Ali Kiratli.
+
 Authentication log monitor for Linux. It watches `auth.log` / the systemd
 journal for login activity, extracts the source IP of every attempt, and — when
 the peer sits on the same layer-2 network — resolves its MAC address from the
