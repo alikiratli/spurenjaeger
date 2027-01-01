@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.spurenjaeger.Spurenjaeger</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <name>Spurenjäger</name>
+  <summary>Authentication log monitor with network attribution</summary>
+  <developer id="io.github.alikiratli">
+    <name>Ali Kiratli</name>
+  </developer>
+
+  <description>
+    <p>
+      Spurenjäger watches Linux authentication logs for login activity,
+      extracts the source address of every attempt, and resolves the peer's
+      MAC address where that is physically possible.
+    </p>
+    <p>
+      It reads /var/log/auth.log, /var/log/secure or the systemd journal and
+      recognises events from sshd, sudo, su and login:
+    </p>
+    <ul>
+      <li>successful and failed logins</li>
+      <li>attempts against non-existent accounts</li>
+      <li>session activity and privilege escalation</li>
+      <li>brute force, user enumeration and success-after-failures alerts</li>
+    </ul>
+    <p>
+      A MAC address is reported only for peers on an attached subnet. For
+      routed connections the tool reports the limitation instead of passing
+      the gateway's MAC off as the peer's.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">spurenjaeger.desktop</launchable>
+  <provides>
+    <binary>spurenjaeger</binary>
+    <binary>spurenjaeger-gui</binary>
+  </provides>
+
+  <categories>
+    <category>System</category>
+    <category>Security</category>
+    <category>Monitor</category>
+  </categories>
+  <keywords>
+    <keyword>security</keyword>
+    <keyword>ssh</keyword>
+    <keyword>login</keyword>
+    <keyword>auth.log</keyword>
+    <keyword>forensics</keyword>
+    <keyword>brute force</keyword>
+  </keywords>
+
+  <url type="homepage">https://github.com/alikiratli/spurenjaeger</url>
+  <url type="bugtracker">https://github.com/alikiratli/spurenjaeger/issues</url>
+  <url type="vcs-browser">https://github.com/alikiratli/spurenjaeger</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <caption>Live login events, with the detail pane open on a peer whose MAC has been resolved</caption>
+      <image>https://raw.githubusercontent.com/alikiratli/spurenjaeger/main/docs/screenshot-gui.png</image>
+    </screenshot>
+  </screenshots>
+
+  <content_rating type="oars-1.1" />
+
+  <releases>
+    <release version="0.2.0" date="2026-08-11">
+      <description>
+        <p>
+          Brute force detection: events are correlated per source over a
+          sliding window, and the window shows the newest alert above the
+          event table.
+        </p>
+      </description>
+    </release>
+    <release version="0.1.0" date="2026-08-10">
+      <description>
+        <p>Initial release.</p>
+      </description>
+    </release>
+  </releases>
+</component>

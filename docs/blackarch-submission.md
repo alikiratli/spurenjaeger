@@ -5,10 +5,11 @@ BlackArch does not use a form. A submission is either an issue on
 request adding `packages/spurenjaeger/PKGBUILD`. The PKGBUILD is ready in
 `packaging/blackarch/PKGBUILD`.
 
-**Prerequisite:** the PKGBUILD sources the release from PyPI, so
-`spurenjaeger 0.2.0` must be uploaded there first — the `sha512sum` in the
-PKGBUILD is the checksum of the exact sdist in `dist/`. See "If you would
-rather not depend on PyPI" below for the alternative.
+**Source:** the PKGBUILD builds from the sdist attached to the `v0.2.0`
+GitHub release
+(`https://github.com/alikiratli/spurenjaeger/releases/download/v0.2.0/spurenjaeger-0.2.0.tar.gz`).
+A file uploaded to a release does not change, so the checksum stays valid, and
+no PyPI upload is needed.
 
 ---
 
@@ -25,7 +26,7 @@ Body:
 > **Tool:** spurenjaeger
 > **Version:** 0.2.0
 > **Homepage:** https://github.com/alikiratli/spurenjaeger
-> **Source:** https://pypi.org/project/spurenjaeger/
+> **Source:** https://github.com/alikiratli/spurenjaeger/releases/download/v0.2.0/spurenjaeger-0.2.0.tar.gz
 > **Licence:** GPL-3.0-or-later
 > **Groups:** `blackarch-defensive`, `blackarch-forensic`, `blackarch-networking`
 >
@@ -133,20 +134,9 @@ Two defects were found and fixed this way:
 One warning during `check()` comes from PyGObject itself
 (`GLib.unix_signal_add_full is deprecated`), not from this project.
 
-The build used a local copy of the sdist rather than the `source=` URL, since
-the PyPI upload has not happened yet — the checksum is identical, so
-everything after the download was exercised for real. The URL itself is the
-one remaining unverified line.
-
-## If you would rather not depend on PyPI
-
-Replace the source line and checksum with the GitHub release tarball:
-
-```bash
-source=("$pkgname-$pkgver.tar.gz::https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v$pkgver.tar.gz")
-sha512sums=('<sha512 of that tarball>')
-```
-
-Note that GitHub's auto-generated archives are not guaranteed byte-stable over
-time, which is why the PyPI sdist — immutable once published — is the better
-source.
+The source is the sdist attached to the `v0.2.0` release (uploaded
+01.01.2027). It is byte-identical to the sdist the chroot build above used:
+the file downloaded from the release URL has the sha512 in the PKGBUILD
+(`112d4f3f…8f45ec9c`). So everything verified above — `makepkg`, `check()`,
+`namcap`, `pacman -U` — was exercised on exactly this file; only the download
+URL is new.

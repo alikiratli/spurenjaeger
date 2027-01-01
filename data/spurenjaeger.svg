@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b4c5e"/>
+      <stop offset="1" stop-color="#16293a"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="224" height="224" rx="48" fill="url(#bg)"/>
+  <!-- trail of footprints leading into the lens -->
+  <g fill="#8fb3c4">
+    <ellipse cx="62" cy="196" rx="11" ry="17" transform="rotate(-30 62 196)"/>
+    <ellipse cx="96" cy="172" rx="11" ry="17" transform="rotate(-30 96 172)"/>
+  </g>
+  <!-- magnifier -->
+  <circle cx="150" cy="104" r="54" fill="#f4f7f8" fill-opacity="0.12" stroke="#f4f7f8" stroke-width="14"/>
+  <line x1="190" y1="144" x2="218" y2="172" stroke="#f4f7f8" stroke-width="18" stroke-linecap="round"/>
+  <!-- footprint under the lens, highlighted -->
+  <ellipse cx="146" cy="108" rx="15" ry="23" transform="rotate(-30 146 108)" fill="#f2b84b"/>
+</svg>
