@@ -19,8 +19,8 @@ optdepends=('python-gobject: graphical interface'
 makedepends=('python-build' 'python-installer' 'python-setuptools'
              'python-wheel')
 checkdepends=('python-pytest')
-source=("https://files.pythonhosted.org/packages/source/${pkgname::1}/$pkgname/$pkgname-$pkgver.tar.gz")
-sha512sums=('112d4f3fc0f74456e25ba6da9d3e3fdbbdf21d6d8e885c291d9a87eeb7748cefa48cec248e60d474addc3de0c025666956a082c1a1cc26390170db108f45ec9c')
+source=("$pkgname-$pkgver.tar.gz::https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v$pkgver.tar.gz")
+sha512sums=('4cebca5fc7bbf3969e0cd868c95ac7a565852aa755729308b6aaf60c78212d23af886a829609c45157f9dec606a81474ac222cd8e74ae4427f9fafa567b2df5a')
 
 build() {
   cd "$pkgname-$pkgver"
