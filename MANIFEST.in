@@ -2,6 +2,8 @@
 # to build the Debian package from it, so the packaging has to travel with it.
 include LICENSE
 include MANIFEST.in
+include README.de.md
+include README.tr.md
 recursive-include debian *
 recursive-include data *
 recursive-include docs *

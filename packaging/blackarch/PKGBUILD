@@ -46,6 +46,8 @@ package() {
     "$pkgdir/usr/share/man/man1/spurenjaeger-gui.1"
   install -Dm644 data/spurenjaeger.desktop \
     "$pkgdir/usr/share/applications/spurenjaeger.desktop"
-  install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
+  for readme in README.md README.de.md README.tr.md; do
+    install -Dm644 "$readme" "$pkgdir/usr/share/doc/$pkgname/$readme"
+  done
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }
