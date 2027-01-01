@@ -5,9 +5,11 @@ BlackArch does not use a form. A submission is either an issue on
 request adding `packages/spurenjaeger/PKGBUILD`. The PKGBUILD is ready in
 `packaging/blackarch/PKGBUILD`.
 
-**Source:** the PKGBUILD builds from the GitHub archive of tag `v0.2.0`
-(`https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v0.2.0.tar.gz`),
-so no PyPI upload is needed. The `sha512sum` is the checksum of that archive.
+**Source:** the PKGBUILD builds from the sdist attached to the `v0.2.0`
+GitHub release
+(`https://github.com/alikiratli/spurenjaeger/releases/download/v0.2.0/spurenjaeger-0.2.0.tar.gz`).
+A file uploaded to a release does not change, so the checksum stays valid, and
+no PyPI upload is needed.
 
 ---
 
@@ -24,7 +26,7 @@ Body:
 > **Tool:** spurenjaeger
 > **Version:** 0.2.0
 > **Homepage:** https://github.com/alikiratli/spurenjaeger
-> **Source:** https://github.com/alikiratli/spurenjaeger/archive/refs/tags/v0.2.0.tar.gz
+> **Source:** https://github.com/alikiratli/spurenjaeger/releases/download/v0.2.0/spurenjaeger-0.2.0.tar.gz
 > **Licence:** GPL-3.0-or-later
 > **Groups:** `blackarch-defensive`, `blackarch-forensic`, `blackarch-networking`
 >
@@ -132,25 +134,9 @@ Two defects were found and fixed this way:
 One warning during `check()` comes from PyGObject itself
 (`GLib.unix_signal_add_full is deprecated`), not from this project.
 
-The chroot build above used the sdist. The source has since been switched to
-the GitHub archive of tag `v0.2.0` (01.01.2027). Checked for the archive:
-
-- It downloads from the `source=` URL and its sha512 matches the PKGBUILD
-  (`4cebca5f…67b2df5a`); a second download gave the same checksum.
-- It unpacks to `spurenjaeger-0.2.0/`, so the `cd "$pkgname-$pkgver"` lines
-  hold, and it contains `debian/spurenjaeger{,-gui}.1`,
-  `data/spurenjaeger.desktop`, `README.md`, `LICENSE` and `tests/`.
-- The version in `pyproject.toml` is static (`0.2.0`), so the build does not
-  need `.git`.
-- `python -m build --wheel --no-isolation` builds
-  `spurenjaeger-0.2.0-py3-none-any.whl` from it, and `pytest` gives
-  78 passed, 22 skipped — the same result as in the chroot.
-
-Not yet repeated with the archive: `makepkg` and `namcap` in a clean Arch
-chroot. Do that once before opening the issue or PR.
-
-**Caveat:** GitHub's auto-generated archives are not guaranteed byte-stable
-over time; if GitHub ever regenerates them, the checksum changes and the build
-fails until it is updated. To rule this out, attach
-`dist/spurenjaeger-0.2.0.tar.gz` to the `v0.2.0` release as an asset and point
-`source=` at the asset URL — a file uploaded to a release does not change.
+The source is the sdist attached to the `v0.2.0` release (uploaded
+01.01.2027). It is byte-identical to the sdist the chroot build above used:
+the file downloaded from the release URL has the sha512 in the PKGBUILD
+(`112d4f3f…8f45ec9c`). So everything verified above — `makepkg`, `check()`,
+`namcap`, `pacman -U` — was exercised on exactly this file; only the download
+URL is new.
