@@ -1,3 +1,13 @@
+spurenjaeger (0.2.1) unstable; urgency=medium
+
+  * Fix: SSH logins were missing when reading the systemd journal on systems
+    with OpenSSH 9.8 or newer. Those log as "sshd-session", but only "sshd"
+    was requested from journalctl. Log files were not affected.
+  * README: document Arch and the systemd journal; drop the PyPI badges and
+    install instructions, the project is not published there.
+
+ -- Ali Kiratli <alikiratlide@gmail.com>  Sat, 02 Jan 2027 12:00:00 +0100
+
 spurenjaeger (0.2.0) unstable; urgency=medium
 
   * Correlate events into brute force alerts, per source over a sliding

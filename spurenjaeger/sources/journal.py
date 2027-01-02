@@ -1,7 +1,7 @@
 """Reading auth events from systemd-journald via ``journalctl``.
 
-Modern Kali and Ubuntu installs may have no /var/log/auth.log at all when
-rsyslog is absent - the journal is then the only source. Output is requested
+Arch has no /var/log/auth.log by default, and neither do modern Kali and Ubuntu
+installs without rsyslog - the journal is then the only source. Output is requested
 as JSON so the fields survive intact, and each record is re-rendered into the
 syslog shape the parser already understands.
 """
@@ -14,8 +14,12 @@ import subprocess
 from collections.abc import Iterator
 from datetime import datetime, timezone
 
-#: Units and facilities that carry authentication activity.
-DEFAULT_IDENTIFIERS = ("sshd", "sudo", "su", "login", "systemd-logind")
+from ..parsers.rules import KNOWN_TAGS
+
+#: Syslog identifiers to request. journalctl matches them exactly, so this has to
+#: be the raw tags rather than the normalised services: since OpenSSH 9.8 logins
+#: are logged by "sshd-session", and asking for "sshd" alone misses all of them.
+DEFAULT_IDENTIFIERS = tuple(sorted(KNOWN_TAGS | {"systemd-logind"}))
 
 
 def journalctl_available() -> bool:

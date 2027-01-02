@@ -179,6 +179,10 @@ _TAG_ALIASES = {
     "polkitd": "sudo",
 }
 
+#: Every raw syslog tag that leads to a rule, before normalisation. Sources that
+#: select by tag (the journal) have to ask for all of these.
+KNOWN_TAGS: frozenset[str] = frozenset(RULES_BY_SERVICE) | frozenset(_TAG_ALIASES)
+
 
 def normalise_tag(tag: str) -> str:
     tag = tag.strip().lower()

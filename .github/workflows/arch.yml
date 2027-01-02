@@ -1,0 +1,99 @@
+# Exercises the tool and its package where BlackArch would run them: in the
+# official BlackArch container, against a real sshd logging to a real journald.
+name: Arch
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  journal:
+    runs-on: ubuntu-latest
+    container:
+      image: blackarchlinux/blackarch:latest
+      options: --privileged
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed git openssh iproute2 python-pytest
+      - uses: actions/checkout@v5
+      - name: Unit tests
+        run: python -m pytest -q
+      - name: Real sshd logins are read from the journal
+        run: |
+          set -eu
+          systemd-machine-id-setup
+          mkdir -p /run/systemd/journal "/run/log/journal/$(cat /etc/machine-id)"
+          /usr/lib/systemd/systemd-journald &
+          sleep 2
+          ln -sf /run/systemd/journal/dev-log /dev/log
+
+          ssh -V
+          ssh-keygen -A
+          useradd -m tester
+          usermod -p '*' tester
+          ssh-keygen -q -t ed25519 -N '' -f /tmp/key
+          install -d -m 700 -o tester -g tester /home/tester/.ssh
+          install -m 600 -o tester -g tester /tmp/key.pub /home/tester/.ssh/authorized_keys
+          /usr/bin/sshd -p 2222
+          sleep 1
+
+          opts="-p 2222 -i /tmp/key -o BatchMode=yes -o StrictHostKeyChecking=no"
+          ssh $opts nosuchuser@127.0.0.1 true || true
+          ssh $opts tester@127.0.0.1 true
+          sleep 1
+          journalctl --sync || true
+
+          echo "--- raw journal"
+          journalctl --no-pager | grep -i sshd
+          test ! -e /var/log/auth.log
+          echo "--- spurenjaeger, source auto-detected"
+          python -m spurenjaeger scan -v | tee /tmp/out
+          grep -q 'from systemd journal' /tmp/out
+          grep -q 'invalid_user .*nosuchuser' /tmp/out
+          grep -q 'login_success .*tester' /tmp/out
+
+  package:
+    runs-on: ubuntu-latest
+    container: blackarchlinux/blackarch:latest
+    steps:
+      - name: Install dependencies
+        run: pacman -Syu --noconfirm --needed base-devel git namcap pkgcheck-arch
+      - uses: actions/checkout@v5
+      - name: makepkg
+        run: |
+          set -eu
+          useradd -m builder
+          echo 'builder ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/builder
+          install -d -o builder /tmp/pkg
+          install -o builder packaging/blackarch/PKGBUILD /tmp/pkg/
+          cd /tmp/pkg
+          pkgcheck PKGBUILD
+          sudo -u builder makepkg -s --noconfirm
+      - name: namcap
+        run: |
+          cd /tmp/pkg
+          namcap PKGBUILD ./*.pkg.tar.zst | tee /tmp/namcap
+          ! grep ' E: ' /tmp/namcap
+      - name: No file is owned by another package
+        run: |
+          set -eu
+          pacman -Fy >/dev/null
+          cd /tmp/pkg
+          bsdtar -tf ./*.pkg.tar.zst | grep -v -e '/$' -e '^\.' > /tmp/files
+          cat /tmp/files
+          while read -r file; do
+            if owner=$(pacman -F "/$file"); then
+              echo "conflict: $owner"; exit 1
+            fi
+          done < /tmp/files
+      - name: Install and run
+        run: |
+          set -eu
+          pacman -U --noconfirm /tmp/pkg/*.pkg.tar.zst
+          cd /
+          spurenjaeger --version
+          python "$GITHUB_WORKSPACE/tools/make_sample_log.py" /tmp/sample-auth.log --count 200
+          spurenjaeger scan -l /tmp/sample-auth.log | tail -n 15

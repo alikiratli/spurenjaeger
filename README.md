@@ -1,7 +1,8 @@
 # Spurenjäger
 
-[![PyPI](https://img.shields.io/pypi/v/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
-[![Python](https://img.shields.io/pypi/pyversions/spurenjaeger)](https://pypi.org/project/spurenjaeger/)
+[![Release](https://img.shields.io/github/v/release/alikiratli/spurenjaeger)](https://github.com/alikiratli/spurenjaeger/releases)
+[![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://github.com/alikiratli/spurenjaeger/blob/main/pyproject.toml)
+[![Arch](https://github.com/alikiratli/spurenjaeger/actions/workflows/arch.yml/badge.svg?branch=main)](https://github.com/alikiratli/spurenjaeger/actions/workflows/arch.yml)
 [![License](https://img.shields.io/badge/license-GPL--3.0--or--later-blue)](https://github.com/alikiratli/spurenjaeger/blob/main/LICENSE)
 
 > **Development:** Solo project by Ali Kiratli.
@@ -11,8 +12,18 @@ journal for login activity, extracts the source IP of every attempt, and — whe
 the peer sits on the same layer-2 network — resolves its MAC address from the
 kernel neighbour table.
 
-Built for Debian-family systems (Kali, Debian, Ubuntu); the core has **no
-third-party dependencies**, only the Python standard library.
+Runs on Arch-family (Arch, BlackArch) and Debian-family (Kali, Debian, Ubuntu)
+systems; the core has **no third-party dependencies**, only the Python standard
+library.
+
+| System | Log source, detected automatically |
+|---|---|
+| Arch, BlackArch, any systemd host without a syslog daemon | systemd journal, via `journalctl` |
+| Debian, Ubuntu, Kali with rsyslog | `/var/log/auth.log` and its rotated archives |
+| Fedora, RHEL with rsyslog | `/var/log/secure` and its rotated archives |
+
+`-j` forces the journal where a log file exists as well. Since OpenSSH 9.8
+logins are logged by `sshd-session` rather than `sshd`; both are read.
 
 ![The GTK interface showing live login events, with the detail pane open on a
 successful publickey login from a peer on the local subnet whose MAC has been
@@ -70,24 +81,30 @@ Tune with `--threshold N` and `--window SECONDS`, or switch it off with
 
 ## Install
 
-From PyPI, on any distribution:
+On Arch and BlackArch, build the package from the PKGBUILD in this repository:
 
 ```bash
-pipx install spurenjaeger      # or: pip install --user spurenjaeger
+git clone https://github.com/alikiratli/spurenjaeger.git
+cd spurenjaeger/packaging/blackarch
+makepkg -si
+sudo pacman -S --needed python-gobject gtk3    # only for the graphical interface
 ```
 
-The graphical interface additionally needs PyGObject, which must come from the
-distribution rather than pip — `sudo apt install python3-gi gir1.2-gtk-3.0` on
-Debian-family systems.
-
-As a Debian package (what Kali, Debian and Ubuntu users want):
+On Debian, Ubuntu and Kali, build the Debian package:
 
 ```bash
 sudo apt install devscripts debhelper dh-python pybuild-plugin-pyproject \
                  python3-all python3-setuptools python3-pytest
 dpkg-buildpackage -us -uc -b
-sudo dpkg -i ../spurenjaeger_0.2.0_all.deb
+sudo dpkg -i ../spurenjaeger_0.2.1_all.deb
 sudo apt install -f          # pulls the recommended GTK packages
+```
+
+On any distribution, without a system package (command line only, since the
+graphical interface needs PyGObject from the distribution):
+
+```bash
+pipx install git+https://github.com/alikiratli/spurenjaeger.git
 ```
 
 Or straight from the source tree for development:
@@ -97,7 +114,9 @@ pip install -e .
 ```
 
 Reading `/var/log/auth.log` requires membership in the `adm` group (default for
-the desktop user on Debian/Ubuntu/Kali) or `sudo`.
+the desktop user on Debian/Ubuntu/Kali) or `sudo`. Reading the system journal
+requires membership in `systemd-journal`, `adm` or `wheel`, or `sudo`; without
+it `journalctl` returns only your own user's records, so sshd logins are missing.
 
 ## Usage
 
@@ -127,7 +146,8 @@ Useful flags: `-l/--log <path>`, `-j/--journal`, `-u/--user`, `--ip`,
 ## Graphical interface
 
 ```bash
-sudo apt install python3-gi gir1.2-gtk-3.0    # distro packages, not PyPI
+sudo pacman -S --needed python-gobject gtk3   # Arch, BlackArch
+sudo apt install python3-gi gir1.2-gtk-3.0    # Debian, Ubuntu, Kali
 spurenjaeger-gui                              # or: spurenjaeger-gui -l /var/log/auth.log -s
 ```
 
@@ -193,7 +213,7 @@ Adding support for another daemon means appending one `Rule` in
 ## Status
 
 Core, CLI, GTK3 interface, brute force detection and packaging for both Debian
-and Arch are working, covered by 100 tests. The Debian package is
+and Arch are working, covered by 103 tests. The Debian package is
 lintian-clean; the Arch package builds under `makepkg` with no namcap errors.
 
 The changelog targets `unstable`, which is what Debian and Kali expect. Running

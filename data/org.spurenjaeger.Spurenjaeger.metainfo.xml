@@ -67,6 +67,14 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.2.1" date="2027-01-02">
+      <description>
+        <p>
+          SSH logins are read from the systemd journal again on systems with
+          OpenSSH 9.8 or newer, such as Arch.
+        </p>
+      </description>
+    </release>
     <release version="0.2.0" date="2026-08-11">
       <description>
         <p>
