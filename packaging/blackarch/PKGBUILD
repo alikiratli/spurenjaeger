@@ -2,12 +2,12 @@
 # See COPYING for license details.
 
 pkgname=spurenjaeger
-pkgver=0.2.0
+pkgver=0.2.1
 pkgrel=1
 pkgdesc='Monitors Linux authentication logs and resolves the MAC address of login attempts originating on an attached subnet.'
+arch=('any')
 groups=('blackarch' 'blackarch-defensive' 'blackarch-forensic'
         'blackarch-networking')
-arch=('any')
 url='https://github.com/alikiratli/spurenjaeger'
 license=('GPL-3.0-or-later')
 depends=('python')
@@ -20,7 +20,7 @@ makedepends=('python-build' 'python-installer' 'python-setuptools'
              'python-wheel')
 checkdepends=('python-pytest')
 source=("https://github.com/alikiratli/spurenjaeger/releases/download/v$pkgver/$pkgname-$pkgver.tar.gz")
-sha512sums=('112d4f3fc0f74456e25ba6da9d3e3fdbbdf21d6d8e885c291d9a87eeb7748cefa48cec248e60d474addc3de0c025666956a082c1a1cc26390170db108f45ec9c')
+sha512sums=('9d7d135160335bc1fc2615f5c54958f7ec1ebe0ace7592985afe7a19c143b8114001d03cd1dc0915f639a3fb2aa2a4a0027b0e9c7e589fd08500c1600efeec5f')
 
 build() {
   cd "$pkgname-$pkgver"
@@ -48,4 +48,7 @@ package() {
     "$pkgdir/usr/share/applications/spurenjaeger.desktop"
   install -Dm644 README.md "$pkgdir/usr/share/doc/$pkgname/README.md"
   install -Dm644 LICENSE "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
+
+  find "$pkgdir" -type d -name '__pycache__' -exec rm -rf {} +
 }
+
