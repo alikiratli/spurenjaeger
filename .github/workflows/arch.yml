@@ -84,11 +84,10 @@ jobs:
           cd /tmp/pkg
           bsdtar -tf ./*.pkg.tar.zst | grep -v -e '/$' -e '^\.' > /tmp/files
           cat /tmp/files
-          while read -r file; do
-            if owner=$(pacman -F "/$file"); then
-              echo "conflict: $owner"; exit 1
-            fi
-          done < /tmp/files
+          # -F exits non-zero and prints nothing when no repository has the file.
+          if xargs pacman -F < /tmp/files; then
+            echo "conflict, see above"; exit 1
+          fi
       - name: Install and run
         run: |
           set -eu
