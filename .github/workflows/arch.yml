@@ -84,8 +84,11 @@ jobs:
           cd /tmp/pkg
           bsdtar -tf ./*.pkg.tar.zst | grep -v -e '/$' -e '^\.' > /tmp/files
           cat /tmp/files
-          # -F exits non-zero and prints nothing when no repository has the file.
-          if xargs pacman -F < /tmp/files; then
+          ls /var/lib/pacman/sync/*.files
+          # Control: the lookup does find a file that is packaged.
+          pacman -F usr/bin/bash | grep bash
+          # Judge by output: -F fails as soon as one of the files is unknown.
+          if xargs pacman -F < /tmp/files | grep .; then
             echo "conflict, see above"; exit 1
           fi
       - name: Install and run
