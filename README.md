@@ -96,7 +96,7 @@ On Debian, Ubuntu and Kali, build the Debian package:
 sudo apt install devscripts debhelper dh-python pybuild-plugin-pyproject \
                  python3-all python3-setuptools python3-pytest
 dpkg-buildpackage -us -uc -b
-sudo dpkg -i ../spurenjaeger_0.2.1_all.deb
+sudo dpkg -i ../spurenjaeger_0.2.2_all.deb
 sudo apt install -f          # pulls the recommended GTK packages
 ```
 

@@ -67,6 +67,11 @@
   <content_rating type="oars-1.1" />
 
   <releases>
+    <release version="0.2.2" date="2027-01-02">
+      <description>
+        <p>Packaging only: builds with upcoming setuptools releases.</p>
+      </description>
+    </release>
     <release version="0.2.1" date="2027-01-02">
       <description>
         <p>

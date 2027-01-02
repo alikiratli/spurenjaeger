@@ -1,3 +1,10 @@
+spurenjaeger (0.2.2) unstable; urgency=medium
+
+  * Packaging only: drop the license notation from pyproject.toml that
+    setuptools stops supporting in February 2027. The license is unchanged.
+
+ -- Ali Kiratli <alikiratlide@gmail.com>  Sat, 02 Jan 2027 13:00:00 +0100
+
 spurenjaeger (0.2.1) unstable; urgency=medium
 
   * Fix: SSH logins were missing when reading the systemd journal on systems

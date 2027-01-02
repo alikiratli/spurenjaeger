@@ -4,13 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "spurenjaeger"
-version = "0.2.1"
+version = "0.2.2"
 description = "Linux authentication log monitor with network attribution"
 readme = "README.md"
 # 3.10 is the floor: dataclass slots= and PEP 604 unions are used throughout.
 # Kali rolling ships 3.11+, Debian 12 ships 3.11.
 requires-python = ">=3.10"
-license = { text = "GPL-3.0-or-later" }
+# No license field on purpose (it is GPL-3.0-or-later, see LICENSE, which is
+# packaged automatically). setuptools drops the table form in February 2027, and
+# the SPDX string needs setuptools 77, which Ubuntu 24.04 does not have.
 authors = [{ name = "Ali Kiratli", email = "alikiratlide@gmail.com" }]
 keywords = [
     "security", "forensics", "linux", "auth.log", "ssh", "monitoring",
@@ -22,7 +24,6 @@ classifiers = [
     "Environment :: X11 Applications :: GTK",
     "Intended Audience :: System Administrators",
     "Intended Audience :: Information Technology",
-    "License :: OSI Approved :: GNU General Public License v3 or later (GPLv3+)",
     "Operating System :: POSIX :: Linux",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
