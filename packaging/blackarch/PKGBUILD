@@ -10,7 +10,7 @@ groups=('blackarch' 'blackarch-defensive' 'blackarch-forensic'
         'blackarch-networking')
 url='https://github.com/alikiratli/spurenjaeger'
 license=('GPL-3.0-or-later')
-depends=('python')
+depends=('hicolor-icon-theme' 'python')
 optdepends=('python-gobject: graphical interface'
             'gtk3: graphical interface'
             'glib2: graphical interface'
